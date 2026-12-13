@@ -563,6 +563,73 @@ describe('TV photo', async () => {
   });
 });
 
+describe('TV daily caption', async () => {
+  const { FlatwhiteTvCard, dailyCaption } = await import('../src/tv');
+  const originalFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = originalFetch; });
+
+  test('dailyCaption: explicit names the series, otherwise the picture’s own title or nothing', () => {
+    expect(dailyCaption(undefined, { file: '125-blanket-burritos.webp' })).toBe('Blanket Burritos');
+    expect(dailyCaption('Two of a Kind', { file: '125-blanket-burritos.webp' })).toBe('Two of a Kind · Blanket Burritos');
+    expect(dailyCaption('Mine')).toBe('Mine');
+    expect(dailyCaption('', { file: '125-blanket-burritos.webp' })).toBe('');
+    expect(dailyCaption(false, { caption: 'Wildlife' })).toBe('');
+    expect(dailyCaption(undefined, { caption: 'Wildlife', file: 'a-day-in.webp' })).toBe('Wildlife · A Day in');
+    expect(dailyCaption(undefined, {})).toBe('');
+    expect(dailyCaption(undefined)).toBe('');
+  });
+
+  const mountTv = async (config: Record<string, unknown>, payload: (url: string) => unknown) => {
+    globalThis.fetch = (async (url: any) => ({
+      ok: true,
+      json: async () => payload(String(url)),
+    })) as typeof fetch;
+    const card = mount<any>(FlatwhiteTvCard);
+    card.setConfig({ entity: 'media_player.tv', daily: 'https://example.test', ...config });
+    document.body.append(card);
+    card.hass = {
+      states: { 'media_player.tv': { entity_id: 'media_player.tv', state: 'off', attributes: {} } },
+      connection: { connected: true },
+      callService: async () => undefined,
+    };
+    await settle();
+    await settle();
+    return card.shadowRoot as ShadowRoot;
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const history = (url: string) => url.includes('history.json')
+    ? [{ date: today, file: '125-blanket-burritos.webp' }]
+    : {};
+
+  test('an explicit caption joins with the day’s title from history.json', async () => {
+    const root = await mountTv({ caption: 'Morning pictures' }, history);
+    const caption = root.querySelector<HTMLElement>('.caption')!;
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe('Morning pictures · Blanket Burritos');
+  });
+
+  test('without a caption option, the picture’s own title shows — no hardcoded series name', async () => {
+    const root = await mountTv({}, history);
+    const caption = root.querySelector<HTMLElement>('.caption')!;
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe('Blanket Burritos');
+  });
+
+  test('an empty caption hides it entirely', async () => {
+    const root = await mountTv({ caption: '' }, history);
+    const caption = root.querySelector<HTMLElement>('.caption')!;
+    expect(caption.hidden).toBe(true);
+    expect(caption.textContent).toBe('');
+  });
+
+  test('a caption comes from latest.json when history.json has no title', async () => {
+    const root = await mountTv({}, (url) => url.includes('latest.json') ? { caption: 'From latest' } : []);
+    const caption = root.querySelector<HTMLElement>('.caption')!;
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe('From latest');
+  });
+});
+
 describe('Dishwasher refill warnings', async () => {
   const {FlatwhiteDishwasherCard} = await import('../src/dishwasher');
   test('shows active Home Connect refill events, each warning on its own', () => {

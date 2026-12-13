@@ -272,6 +272,10 @@ customise:                     # what Customise writes; you can also write it by
     hidden: [tesla]                           # hidden from the overview, still on its room page
   hidden_entities: [light.christmas_tree, media_player.kitchen_speaker]   # lights and speakers left out
 daily: https://example.com     # optional: a site serving latest.webp + history.json for the TV screen
+# tv_caption: Two of a Kind    # optional: caption under the daily picture; "" (or false) hides it.
+                               # Left out, the caption is the picture's own title from history.json
+                               # or latest.json (caption/title/file fields), or hidden when the
+                               # daily source provides neither.
 tv_screen: { left: 0.8, top: 1.7, width: 98.3, height: 90.2 }   # % of tv.webp
 photos: /local/flatwhite-home/photos
 ```

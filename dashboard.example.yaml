@@ -37,3 +37,4 @@ views:
         dishwasher: sensor.dishwasher_operation_state
         placement: { tv: living_room, coffee: kitchen, dishwasher: kitchen, vacuum: studio, tesla: garage }
         # daily: https://example.com   # optional: serves latest.webp + history.json for the TV screen
+        # tv_caption: Two of a Kind    # optional: caption under the daily picture; "" hides it
