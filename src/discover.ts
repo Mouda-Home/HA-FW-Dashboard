@@ -51,16 +51,25 @@ const ROOM_ICONS:[RegExp,string][]=[
 const LIGHT_ICONS:[RegExp,string][]=[[/strip|led|tape/i,'mdi:led-strip-variant'],[/ceiling|pendant|chandelier/i,'mdi:ceiling-light-outline'],[/desk/i,'mdi:desk-lamp'],[/floor/i,'mdi:floor-lamp-outline'],[/lamp/i,'mdi:lamp-outline'],[/spot/i,'mdi:light-recessed'],[/wall|sconce/i,'mdi:wall-sconce-flat-outline'],[/bulb/i,'mdi:lightbulb-outline']];
 const pick=(rules:[RegExp,string][],text:string,fallback:string)=>rules.find(([re])=>re.test(text))?.[1]??fallback;
 
-let cache:{key:unknown[];exclude:string;car?:string;result:Discovered}|undefined;
+let cache:{key:unknown[];exclude:string;car?:string;lights?:string;result:Discovered}|undefined;
 
-export function discover(hass:Hass,exclude:string[]=[],car?:CarSelection):Discovered{
-  const key=[hass.entities,hass.devices,hass.areas,hass.floors,Object.keys(hass.states).length];
-  const ex=exclude.join('|');
-  if(cache&&cache.exclude===ex&&cache.car===car?.device&&cache.key.every((k,i)=>k===key[i]))return cache.result;
-  const result=run(hass,new Set(exclude),car);cache={key,exclude:ex,car:car?.device,result};return result;
+/** Opt-ins for what discovery normally leaves out of Lights. */
+export interface DiscoverOptions {
+  /** Also discover light groups (their members still appear on their own). */
+  includeLightGroups?: boolean;
+  /** Also discover lights hidden in Home Assistant's entity settings. */
+  includeHiddenLights?: boolean;
 }
 
-function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
+export function discover(hass:Hass,exclude:string[]=[],car?:CarSelection,options:DiscoverOptions={}):Discovered{
+  const key=[hass.entities,hass.devices,hass.areas,hass.floors,Object.keys(hass.states).length];
+  const ex=exclude.join('|');
+  const lightsOpt=`${options.includeLightGroups?'g':''}${options.includeHiddenLights?'h':''}`;
+  if(cache&&cache.exclude===ex&&cache.car===car?.device&&cache.lights===lightsOpt&&cache.key.every((k,i)=>k===key[i]))return cache.result;
+  const result=run(hass,new Set(exclude),car,options);cache={key,exclude:ex,car:car?.device,lights:lightsOpt,result};return result;
+}
+
+function run(hass:Hass,exclude:Set<string>,car?:CarSelection,options:DiscoverOptions={}):Discovered{
   const reg=hass.entities||{},devices=hass.devices||{},areas=hass.areas||{},floors=hass.floors||{};
   const ids=Object.keys(hass.states).filter(id=>!exclude.has(id));
   /** Entities a person would recognise: not hidden, not diagnostic or config. */
@@ -86,9 +95,11 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   const cameraDevices=new Set(ids.filter(id=>id.startsWith('camera.')&&!shown.has(reg[id]?.device_id)).map(id=>reg[id]?.device_id).filter(Boolean));
   const onCamera=(id:string)=>platform(id)==='tapo_control'||cameraDevices.has(reg[id]?.device_id);
 
-  // Lights: every visible light in an area. Light groups are skipped: their members are already here.
+  // Lights: every visible light in an area. Light groups and hidden lights join only when asked
+  // (include_light_groups / include_hidden_lights); Customise hides individual ones again.
+  const lightVisible=(id:string)=>{const r=reg[id];return !r||(!r.entity_category&&(options.includeHiddenLights||!r.hidden));};
   const lights:Light[]=[];
-  for(const id of ids){if(!id.startsWith('light.')||!visible(id)||onCamera(id))continue;const e=hass.states[id];if(Array.isArray(e.attributes.entity_id)||e.attributes.is_hue_group)continue;const room=areaOf(id);if(!room)continue;const name=shortName(id,room);lights.push({entity:id,name,room,icon:reg[id]?.icon||e.attributes.icon||pick(LIGHT_ICONS,name,'mdi:lightbulb-outline')});}
+  for(const id of ids){if(!id.startsWith('light.')||!lightVisible(id)||onCamera(id))continue;const e=hass.states[id];if(!options.includeLightGroups&&(Array.isArray(e.attributes.entity_id)||e.attributes.is_hue_group))continue;const room=areaOf(id);if(!room)continue;const name=shortName(id,room);lights.push({entity:id,name,room,icon:reg[id]?.icon||e.attributes.icon||pick(LIGHT_ICONS,name,'mdi:lightbulb-outline')});}
   if(lights.length)out.lights=lights;
 
   // Speakers and TVs in an area.
