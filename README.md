@@ -165,7 +165,7 @@ With no options at all, Flatwhite reads your Home Assistant setup:
 | What | Where it comes from |
 | --- | --- |
 | Rooms | Your **areas** (in floor order when you use floors). Only areas with something to show get a page. |
-| Lights | Every light that has an area, named without the room ("Living room Sofa lamp" becomes "Sofa lamp"). Hidden lights and light groups are skipped. |
+| Lights | Every light that has an area, named without the room ("Living room Sofa lamp" becomes "Sofa lamp"). Hidden lights and light groups are skipped unless `include_hidden_lights` / `include_light_groups` is set (see Configuration); hide individual ones again in Customise. |
 | Listening and TV | Media players that have an area. One that reports itself as a TV gets the TV card. |
 | Climate | Air conditioners and heat pumps (`climate.*`) that have an area. Devices with a target range get separate heating and cooling setpoints. Each room's temperature comes from a temperature sensor in that area, else from the air conditioner there. |
 | Weather | Your forecast (`weather.forecast_home`, or the first weather entity). |
@@ -227,6 +227,8 @@ climate:                        # air conditioners: power, Heat / Cool / Auto an
 temperatures:                   # a thermometer per room, shown in Rooms and on the room page
   bedroom: sensor.bedroom_temperature
 lights_grouping: room           # overview Lights card: a heading and an all on / off button per room
+# include_light_groups: true    # also discover light groups (hide individual ones in Customise)
+# include_hidden_lights: true   # also discover lights hidden in Home Assistant's entity settings
 media:
   - { entity: media_player.sonos_one, name: Sonos One, room: living_room }
   - { entity: media_player.tv, name: TV, room: living_room }

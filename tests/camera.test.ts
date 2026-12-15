@@ -52,6 +52,42 @@ describe('Camera discovery', () => {
   });
 });
 
+describe('Light discovery options', () => {
+  test('groups and hidden lights are skipped by default, and join only when asked', () => {
+    const states: Record<string, any> = {
+      'light.sofa_lamp': ent('light.sofa_lamp', 'on', { friendly_name: 'Living Room Sofa lamp' }),
+      'light.downstairs': ent('light.downstairs', 'on', { friendly_name: 'Downstairs', entity_id: ['light.sofa_lamp', 'light.kitchen_lamp'] }),
+      'light.kitchen_lamp': ent('light.kitchen_lamp', 'off', { friendly_name: 'Kitchen lamp' }),
+      'light.hue_corridor': ent('light.hue_corridor', 'on', { friendly_name: 'Hue corridor', is_hue_group: true }),
+      'light.secret_lamp': ent('light.secret_lamp', 'on', { friendly_name: 'Secret lamp' }),
+      'light.diag_lamp': ent('light.diag_lamp', 'on', { friendly_name: 'Diagnostic lamp' }),
+    };
+    const reg = (id: string, extra: Record<string, unknown> = {}) => ({ entity_id: id, platform: 'hue', area_id: 'living', ...extra });
+    const hass: any = {
+      states,
+      entities: {
+        'light.sofa_lamp': reg('light.sofa_lamp'),
+        'light.downstairs': reg('light.downstairs', { platform: 'group' }),
+        'light.kitchen_lamp': reg('light.kitchen_lamp'),
+        'light.hue_corridor': reg('light.hue_corridor'),
+        'light.secret_lamp': reg('light.secret_lamp', { hidden: true }),
+        'light.diag_lamp': reg('light.diag_lamp', { entity_category: 'diagnostic' }),
+      },
+      devices: {}, areas: { living: { area_id: 'living', name: 'Living Room' } }, floors: {},
+    };
+    const names = (opts?: Parameters<typeof discover>[3], exclude: string[] = []) => discover(hass, exclude, undefined, opts)?.lights?.map(l => l.entity);
+    // Same hass object throughout: the options must be part of the cache key.
+    expect(names()).toEqual(['light.sofa_lamp', 'light.kitchen_lamp']);
+    expect(names({ includeLightGroups: true })).toEqual(['light.sofa_lamp', 'light.downstairs', 'light.kitchen_lamp', 'light.hue_corridor']);
+    expect(names({ includeHiddenLights: true })).toEqual(['light.sofa_lamp', 'light.kitchen_lamp', 'light.secret_lamp']);
+    expect(names({ includeLightGroups: true, includeHiddenLights: true })).toEqual(['light.sofa_lamp', 'light.downstairs', 'light.kitchen_lamp', 'light.hue_corridor', 'light.secret_lamp']);
+    // Diagnostics stay out even then, and exclude: still wins over the opt-ins.
+    expect(names({ includeLightGroups: true, includeHiddenLights: true }, ['light.downstairs'])).toEqual(['light.sofa_lamp', 'light.kitchen_lamp', 'light.hue_corridor', 'light.secret_lamp']);
+    // And the group arrives under its own name, not its members'.
+    expect(discover(hass, [], undefined, { includeLightGroups: true }).lights?.find(l => l.entity === 'light.downstairs')?.name).toBe('Downstairs');
+  });
+});
+
 describe('Camera discovery leaves out cameras other cards show', () => {
   test('a robot vacuum\'s map and a 3D printer\'s camera are not "the camera"', () => {
     const states: Record<string, any> = {
