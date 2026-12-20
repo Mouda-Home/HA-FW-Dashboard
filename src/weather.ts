@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, moreInfo, setAttr, setChildren, setStyleProp, setText, type Hass, type Entity } from './types';
 import css from './weather.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
@@ -84,19 +85,19 @@ export class FlatwhiteWeatherCard extends HTMLElement {
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: WeatherConfig) {
-    if (!config.entity?.startsWith('weather.')) throw new Error('Select a weather entity.');
+    if (!config.entity?.startsWith('weather.')) throw new Error(translate('Select a weather entity.'));
     this.config = { ...config };
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.observeHours(); this.update(); if (!this.timer) this.timer = setInterval(() => { this.fetchedAt = 0; this.update(); }, 30 * 60000); }
   disconnectedCallback() { this.hoursObserver?.disconnect(); this.hoursObserver = undefined; if (this.timer) clearInterval(this.timer); this.timer = undefined; }
   getCardSize() { return 5; }
 
   private get entity(): Entity | undefined { return this.data?.states[this.config.entity]; }
-  private get locale() { return this.data?.locale?.language || navigator.language; }
+  private get locale() { return uiLocale(this.data?.locale?.language); }
 
   private applyAppearance() {
     const card = this.nodes.card;
@@ -115,7 +116,7 @@ export class FlatwhiteWeatherCard extends HTMLElement {
 
     const now = el('button', 'now');
     now.type = 'button';
-    now.setAttribute('aria-label', 'Open weather details');
+    bindTranslation(now, 'Open weather details', 'aria-label');
     now.addEventListener('click', () => moreInfo(this, this.config.entity));
     this.nodes.glyph = el('span', 'glyph');
     const reading = el('div', 'reading');
@@ -127,14 +128,14 @@ export class FlatwhiteWeatherCard extends HTMLElement {
 
     this.nodes.facts = el('div', 'facts');
     this.nodes.hours = el('div', 'hours');
-    this.nodes.hours.setAttribute('aria-label', 'Next hours');
+    bindTranslation(this.nodes.hours, 'Next hours', 'aria-label');
     this.nodes.hours.addEventListener('scroll', this.updateHourEdges, { passive: true });
     this.observeHours();
     const left = el('div', 'left');
     left.append(now, this.nodes.facts, this.nodes.hours);
 
     this.nodes.days = el('div', 'days');
-    this.nodes.days.setAttribute('aria-label', 'Next days');
+    bindTranslation(this.nodes.days, 'Next days', 'aria-label');
 
     card.append(left, this.nodes.days);
     this.root.replaceChildren(style, card);
@@ -194,11 +195,11 @@ export class FlatwhiteWeatherCard extends HTMLElement {
         const arrow = icon('mdi:navigation');
         arrow.style.transform = `rotate(${(Number(a.wind_bearing) || 0) + 180}deg)`;
         f.append(arrow, el('span', '', `${Math.round(Number(a.wind_speed))} ${a.wind_speed_unit || 'km/h'}`));
-        f.title = 'Wind';
+        bindTranslation(f, 'Wind', 'title');
         facts.push(f);
       }
-      if (Number.isFinite(Number(a.humidity))) { const f = el('span', 'fact'); f.append(icon('mdi:water-percent'), el('span', '', `${Math.round(Number(a.humidity))}%`)); f.title = 'Humidity'; facts.push(f); }
-      if (Number.isFinite(Number(a.uv_index))) { const f = el('span', 'fact'); f.append(icon('mdi:sun-wireless-outline'), el('span', '', `UV ${Math.round(Number(a.uv_index))}`)); f.title = 'UV index'; facts.push(f); }
+      if (Number.isFinite(Number(a.humidity))) { const f = el('span', 'fact'); f.append(icon('mdi:water-percent'), el('span', '', `${Math.round(Number(a.humidity))}%`)); bindTranslation(f, 'Humidity', 'title'); facts.push(f); }
+      if (Number.isFinite(Number(a.uv_index))) { const f = el('span', 'fact'); f.append(icon('mdi:sun-wireless-outline'), el('span', '', `UV ${Math.round(Number(a.uv_index))}`)); bindTranslation(f, 'UV index', 'title'); facts.push(f); }
       return facts;
     });
 

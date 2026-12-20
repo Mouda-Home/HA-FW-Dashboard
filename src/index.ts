@@ -1,3 +1,4 @@
+import {installLanguageControl, onLanguageChange, t} from './i18n';
 import {FlatwhiteCoffeeCard} from './coffee';
 import {FlatwhiteHomeCard} from './home';
 import {FlatwhiteTeslaCard} from './tesla';
@@ -33,3 +34,15 @@ if(!registry.some((c:any)=>c.type==='flatwhite-energy-card'))registry.push({type
 if(!registry.some((c:any)=>c.type==='flatwhite-camera-card'))registry.push({type:'flatwhite-camera-card',name:'Camera',description:'A calm live view; for Tapo cameras also privacy, pan / tilt, saved positions and what to detect.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-weather-card'))registry.push({type:'flatwhite-weather-card',name:'Weather',description:'Now, the next hours and the week as temperature-range bars.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-home-card'))registry.push({type:'flatwhite-home-card',name:'Flatwhite Home',description:'A personal Home Assistant dashboard with rooms, lights, listening and coffee.',preview:false});
+
+// Optional manual language override: window.flatwhiteSetLanguage('fr'|'en'|'auto').
+const descriptions = registry.filter((c: any) => c.type?.startsWith('flatwhite-')).map((c: any) => ({ card: c, name: c.name, description: c.description }));
+const translateDescriptions = () => {
+  for (const { card, name, description } of descriptions) {
+    if (name) card.name = t(name);
+    if (description) card.description = t(description);
+  }
+};
+translateDescriptions();
+onLanguageChange(translateDescriptions);
+installLanguageControl();

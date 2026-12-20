@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, setChildren, setText, type Hass, type Entity } from './types';
 import css from './dishwasher.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
@@ -49,12 +50,12 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: DishwasherConfig) {
-    if (!config.prefix) throw new Error('Set the dishwasher entity prefix, e.g. "dishwasher".');
+    if (!config.prefix) throw new Error(translate('Set the dishwasher entity prefix, e.g. "dishwasher".'));
     this.config = { ...config };
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); }
   disconnectedCallback() { if (this.confirmTimer) clearTimeout(this.confirmTimer); }
@@ -100,14 +101,14 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     const glyph = el('span', 'product-fallback');
     glyph.append(icon('mdi:dishwasher'));
     bindPhoto(product, photoUrl('dishwasher.webp'), glyph);
-    product.alt = '';
+    bindTranslation(product, '', 'alt');
     head.append(ring, titles, this.nodes.door);
     const stage = el('div', 'stage');
     stage.append(product, glyph);
 
     this.nodes.programs = el('div', 'programs');
     this.nodes.programs.setAttribute('role', 'radiogroup');
-    this.nodes.programs.setAttribute('aria-label', 'Program');
+    bindTranslation(this.nodes.programs, 'Program', 'aria-label');
 
     const options = el('div', 'options');
     for (const [key, label, glyph] of OPTIONS) {
@@ -205,7 +206,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     let detail = '';
     if (running && !Number.isNaN(finish.getTime())) {
       const mins = Math.max(0, Math.round((finish.getTime() - Date.now()) / 60000));
-      const at = new Intl.DateTimeFormat(this.data.locale?.language || navigator.language, { hour: '2-digit', minute: '2-digit' }).format(finish);
+      const at = new Intl.DateTimeFormat(uiLocale(this.data.locale?.language), { hour: '2-digit', minute: '2-digit' }).format(finish);
       detail = `${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} left · done at ${at}`;
     } else if (op === 'finished') detail = 'Ready to unload';
     else if (!running && !remote && op !== 'unavailable') detail = 'Turn on Remote Start on the dishwasher to start it from here';
@@ -230,7 +231,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     n.ring.classList.toggle('show-percent', running && !Number.isNaN(progress));
     n.ring.hidden = !running && op !== 'finished';
     setText(n.percent, `${Math.round(pct)}%`);
-    n.ring.setAttribute('aria-label', running ? `${Math.round(pct)}% done` : STATE[op] ?? op);
+    bindTranslation(n.ring, running ? `${Math.round(pct)}% done` : STATE[op] ?? op, 'aria-label');
 
     setText(n.door, door === 'open' ? 'Door open' : door === 'locked' ? 'Locked' : door === 'closed' ? 'Door closed' : '');
     n.door.hidden = !n.door.textContent;
