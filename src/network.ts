@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { speedtestReading } from './speedtest';
 import { el, icon, moreInfo, setText, type Hass, type Entity } from './types';
 import css from './network.css' with { type: 'text' };
@@ -57,7 +58,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); this.tick = setInterval(() => this.update(), 60000); }
   disconnectedCallback() { if (this.tick) clearInterval(this.tick); }
@@ -116,7 +117,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     this.nodes.speedWhen = el('span', 'caption');
     this.nodes.run = el('button', 'link');
     (this.nodes.run as HTMLButtonElement).type = 'button';
-    this.nodes.run.textContent = 'Run test';
+    bindTranslation(this.nodes.run, 'Run test');
     this.nodes.run.addEventListener('click', () => void this.runTest());
     cap.append(this.nodes.speedWhen, this.nodes.run);
     speed.append(grid, cap);
@@ -132,12 +133,12 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     dText.append(this.nodes.dnsTitle, this.nodes.dnsSub);
     this.nodes.pause = el('button', 'pill');
     (this.nodes.pause as HTMLButtonElement).type = 'button';
-    this.nodes.pause.textContent = 'Pause 5 min';
+    bindTranslation(this.nodes.pause, 'Pause 5 min');
     this.nodes.pause.addEventListener('click', () => void this.call('button', 'press', { entity_id: `button.${this.config.dns}_disable_ad_blocking_for_5_minutes` }));
     this.nodes.toggle = el('button', 'toggle');
     (this.nodes.toggle as HTMLButtonElement).type = 'button';
     this.nodes.toggle.setAttribute('role', 'switch');
-    this.nodes.toggle.setAttribute('aria-label', 'Ad blocking');
+    bindTranslation(this.nodes.toggle, 'Ad blocking', 'aria-label');
     this.nodes.toggle.append(el('span', 'knob'));
     this.nodes.toggle.addEventListener('click', () => {
       const on = this.s(`switch.${this.config.dns}_enable_ad_blocking`)?.state === 'on';
@@ -193,7 +194,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
   private update() {
     if (!this.nodes.card || !this.data) return;
     const n = this.nodes;
-    const locale = this.data.locale?.language || navigator.language;
+    const locale = uiLocale(this.data.locale?.language);
     setText(n.name, this.config.name || 'Network');
 
     // Internet.
@@ -269,7 +270,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
       setText(r.sub, sub);
       r.row.classList.toggle('on', isOn);
       r.row.classList.toggle('warn', warn);
-      r.dot.title = isOn ? 'Online' : 'Offline';
+      bindTranslation(r.dot, isOn ? 'Online' : 'Offline', 'title');
     }
     n.tailscale.hidden = !shown;
     setText(n.tsSummary, shown ? `${online} of ${shown} online` : '');

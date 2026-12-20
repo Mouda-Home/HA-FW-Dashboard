@@ -1,3 +1,4 @@
+import { bindTranslation, t as translate } from './i18n';
 // Customise mode: the edit session, saving it to the dashboard, and the edit chrome drawn over the home page.
 import { APPLIANCE_KEYS, applyEdits, CARD_KEYS, type ApplianceKey, type CardKey, customiseYaml, findCards, type CardPath, type Edit, replaceAt, type Room } from './customise';
 import { dragReorder, moveItem } from './drag';
@@ -220,8 +221,8 @@ function editCards(main: HTMLElement, view: CustomiseView) {
     box.dataset.id = key;
     box.classList.toggle('hidden-card', isHidden);
     box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', isHidden ? `${name} (hidden from the overview)` : name);
-    box.title = 'Drag to reorder';
+    bindTranslation(box, isHidden ? `${name} (hidden from the overview)` : name, 'aria-label');
+    bindTranslation(box, 'Drag to reorder', 'title');
     const bar = el('div', 'card-edit-bar');
     const grip = el('span', 'card-grip');
     grip.setAttribute('aria-hidden', 'true');
@@ -283,9 +284,15 @@ function roomMenu(card: ApplianceKey, name: string, view: CustomiseView, focus: 
   const field = el('label', 'card-room');
   field.dataset.noDrag = '';
   const select = el('select');
-  select.setAttribute('aria-label', `Show ${name} in room`);
-  for (const r of view.rooms) select.append(new Option(hidden.has(r.id) ? `${r.name} (hidden)` : r.name, r.id));
-  select.append(new Option('Overview only', 'none'));
+  bindTranslation(select, `Show ${name} in room`, 'aria-label');
+  for (const r of view.rooms) {
+    const option = el('option', '', hidden.has(r.id) ? `${r.name} (hidden)` : r.name);
+    option.value = r.id;
+    select.append(option);
+  }
+  const overviewOption = el('option', '', 'Overview only');
+  overviewOption.value = 'none';
+  select.append(overviewOption);
   select.value = value;
   select.addEventListener('change', () => view.edit([placementEdit(card, select.value, found)], focus));
   field.append(el('span', '', 'Show in room'), select);
@@ -343,7 +350,7 @@ function editRoomBar(page: HTMLElement, view: CustomiseView) {
   dock.classList.add('editing');
   const hidden = new Set(view.hiddenRooms);
   const overview = el('span', 'room-edit fixed', 'Overview');
-  overview.title = 'Overview always comes first';
+  bindTranslation(overview, 'Overview always comes first', 'title');
   dock.append(overview);
   const pills = view.rooms.map(room => {
     const isHidden = hidden.has(room.id);
@@ -351,11 +358,11 @@ function editRoomBar(page: HTMLElement, view: CustomiseView) {
     pill.dataset.id = room.id;
     pill.classList.toggle('hidden-room', isHidden);
     pill.setAttribute('role', 'group');
-    pill.setAttribute('aria-label', room.name);
+    bindTranslation(pill, room.name, 'aria-label');
     const open = el('button', 'room-edit-open');
     open.type = 'button';
-    open.setAttribute('aria-label', `Edit ${room.name}${isHidden ? ' (hidden)' : ''}`);
-    open.title = 'Edit, or hold and drag to reorder';
+    bindTranslation(open, `Edit ${room.name}${isHidden ? ' (hidden)' : ''}`, 'aria-label');
+    bindTranslation(open, 'Edit, or hold and drag to reorder', 'title');
     if (room.icon) open.append(icon(room.icon));
     open.append(el('span', '', room.name));
     open.addEventListener('click', () => {
@@ -434,7 +441,7 @@ function roomSheet(page: HTMLElement, view: CustomiseView, draft: RoomDraft, foc
   const at = ids.indexOf(draft.id);
   const position = el('div', 'customise-field room-position');
   position.setAttribute('role', 'group');
-  position.setAttribute('aria-label', 'Position in the room bar');
+  bindTranslation(position, 'Position in the room bar', 'aria-label');
   const move = (to: number, cls: 'earlier' | 'later') => {
     // Keep focus on the same button for the next press, or on the other one once the room reaches the end.
     const again = cls === 'earlier' ? to > 0 : to < ids.length - 1;
@@ -490,7 +497,7 @@ function customiseBar(view: CustomiseView): HTMLElement {
   const bar = el('div', 'customise-bar');
   bar.setAttribute(CHROME_ATTR, '');
   bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Customise');
+  bindTranslation(bar, 'Customise', 'aria-label');
   const redraw = (focus: string) => {
     const next = customiseBar(view);
     bar.replaceWith(next);
@@ -537,9 +544,9 @@ function fallbackSheet(fallback: SaveFallback, close: () => void) {
   const code = el('pre', 'customise-yaml');
   code.textContent = fallback.yaml ?? '';
   const copy = textButton('Copy', 'customise-action primary', () => {
-    const manual = () => { selectText(code); copy.textContent = 'Selected: copy it'; };
+    const manual = () => { selectText(code); bindTranslation(copy, 'Selected: copy it'); };
     const copied = navigator.clipboard?.writeText(code.textContent ?? '');
-    if (copied) copied.then(() => { copy.textContent = 'Copied'; }, manual); else manual();
+    if (copied) copied.then(() => { bindTranslation(copy, 'Copied'); }, manual); else manual();
   });
   const actions = el('div', 'customise-sheet-actions');
   actions.append(textButton('Close', 'customise-action', close), copy);

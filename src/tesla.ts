@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, setChildren, setText, type Hass, type Entity } from './types';
 import {wallboxReading,type ChargerContext} from './car-charger';
 import {powerLabel} from './energy-sources';
@@ -139,14 +140,14 @@ export class FlatwhiteTeslaCard extends HTMLElement {
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: TeslaConfig) {
-    if (!hasCar(config)) throw new Error('Set the Tesla entity prefix, e.g. my_model_3 (or the car\'s entities).');
+    if (!hasCar(config)) throw new Error(translate('Set the Tesla entity prefix, e.g. my_model_3 (or the car\'s entities).'));
     this.config = { ...config };
     const fleet = !!config.vehicles?.length && config.vehicles.length > 1;
     if (!fleet && this.fleet) { this.root.replaceChildren();this.fleet=undefined;this.vehicleCards.clear();this.vehicleTabs.clear();this.nodes={};this.actionButtons={}; }
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); if (!this.ageTimer) this.ageTimer = setInterval(() => this.update(), 60000); }
   disconnectedCallback() { if (this.ageTimer) clearInterval(this.ageTimer); this.ageTimer = undefined; if (this.armedTimer) clearTimeout(this.armedTimer); if (this.pending) clearTimeout(this.pending.timer); this.pending = undefined; }
@@ -288,7 +289,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     const photo = el('img');
     bindPhoto(photo, photoUrl('car.webp'), this.nodes.carFallback = el('span', 'car-fallback'));
     this.nodes.carFallback.append(icon('mdi:car-electric-outline'));
-    photo.alt = '';
+    bindTranslation(photo, '', 'alt');
     photo.decoding = 'async';
     const badge = el('span', 'charging-badge');
     badge.append(icon('mdi:lightning-bolt'), el('span', '', 'Charging'));
@@ -299,7 +300,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     const battery = el('section', 'battery');
     const gauge = el('div', 'gauge');
     gauge.setAttribute('role', 'meter');
-    gauge.setAttribute('aria-label', 'Battery');
+    bindTranslation(gauge, 'Battery', 'aria-label');
     gauge.setAttribute('aria-valuemin', '0');
     gauge.setAttribute('aria-valuemax', '100');
     this.nodes.bar = gauge;
@@ -468,7 +469,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
       const sending = this.pending?.id === action.id;
       const text = sending ? 'Sending…' : armed && action.confirm ? 'Confirm' : action.label;
       setText(b.querySelector('.label')!, text);
-      b.setAttribute('aria-label', sending ? `${action.label}: waiting for the car` : armed && action.confirm ? action.confirm : action.label);
+      bindTranslation(b, sending ? `${action.label}: waiting for the car` : armed && action.confirm ? action.confirm : action.label, 'aria-label');
       b.setAttribute('aria-pressed', String(!!action.active));
       b.disabled = !connected(this.data) || (!!this.busy && this.busy !== action.id) || (!!this.pending && !sending);
       b.classList.toggle('busy', this.busy === action.id || sending);
@@ -510,7 +511,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     if (this.staleSince < Infinity) {
       const at = new Date(this.staleSince);
       const sameDay = at.toDateString() === new Date().toDateString();
-      bits.push(`as of ${new Intl.DateTimeFormat(this.data.locale?.language || undefined, sameDay ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(at)}`);
+      bits.push(`as of ${new Intl.DateTimeFormat(uiLocale(this.data.locale?.language), sameDay ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(at)}`);
     }
     if (stale) bits.push(`Last update ${ageText(dataAge!)}`);
     setText(n.status, bits.join(' · '));
@@ -542,7 +543,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     (n.limit as unknown as SVGElement).style.display = limit === undefined ? 'none' : '';
     if (limit !== undefined) (n.limit as unknown as SVGElement).style.transform = `rotate(${-135 + (Math.max(0, Math.min(100, limit)) / 100) * 270}deg)`;
     n.bar.setAttribute('aria-valuenow', String(Math.round(level ?? 0)));
-    n.bar.setAttribute('aria-valuetext', level !== undefined ? `${Math.round(level)}%${limit !== undefined ? `, limit ${Math.round(limit)}%` : ''}` : 'Unknown');
+    bindTranslation(n.bar, level !== undefined ? `${Math.round(level)}%${limit !== undefined ? `, limit ${Math.round(limit)}%` : ''}` : 'Unknown', 'aria-valuetext');
 
     setText(n.charge, stale && charge === 'charging' ? 'Last reported charging' : this.chargeLine(charge, limit));
     if(n.wallbox.hidden!==!wallbox)n.wallbox.hidden=!wallbox;
@@ -564,7 +565,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
       // Tesla reports kW; Stellantis a rate in its own unit (often km/h of range added).
       const rate = this.e('power');
       const value = Number.parseFloat(rate?.state ?? '');
-      const lang = this.data?.locale?.language || undefined;
+      const lang = uiLocale(this.data?.locale?.language) || undefined;
       const power = Number.isFinite(value) && value > 0 ? `${new Intl.NumberFormat(lang, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ${rate?.attributes.unit_of_measurement || 'kW'}` : '';
       const full = this.e('full')?.state;
       const fullAt = full && !Number.isNaN(Date.parse(full)) ? (Date.parse(full) > Date.now() ? fullTime(new Date(full), lang) : '')

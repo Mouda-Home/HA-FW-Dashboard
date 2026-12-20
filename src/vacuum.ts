@@ -1,3 +1,4 @@
+import { bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, readable, setChildren, setText, type Hass, type Entity } from './types';
 import css from './vacuum.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
@@ -58,18 +59,19 @@ export class FlatwhiteVacuumCard extends HTMLElement {
   private modeButtons = new Map<string, HTMLButtonElement>();
   private selected = new Set<number>();
   private busy = false;
+  private actionError = false;
   private mapSrc = '';
 
   static get observedAttributes() { return ['appearance']; }
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: VacuumConfig) {
-    if (!config.entity?.startsWith('vacuum.')) throw new Error('Select a vacuum entity.');
+    if (!config.entity?.startsWith('vacuum.')) throw new Error(translate('Select a vacuum entity.'));
     this.config = { ...config };
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); }
   getCardSize() { return 6; }
@@ -106,13 +108,13 @@ export class FlatwhiteVacuumCard extends HTMLElement {
     titles.append(this.nodes.name, this.nodes.status, this.nodes.issue);
     this.nodes.battery = el('span', 'chip');
     const product = el('img', 'product');
-    product.alt = '';
+    bindTranslation(product, '', 'alt');
     bindPhoto(product, photoUrl('vacuum.webp'));
     head.append(titles, this.nodes.battery, product);
 
     const map = el('div', 'map');
     const img = el('img');
-    img.alt = 'Cleaning map';
+    bindTranslation(img, 'Cleaning map', 'alt');
     img.decoding = 'async';
     this.nodes.map = img;
     this.nodes.mapEmpty = el('div', 'map-empty');
@@ -121,7 +123,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
     // Tap targets sit over the map, one per room, positioned from the integration's calibration.
     this.nodes.rooms = el('div', 'pins');
     this.nodes.rooms.setAttribute('role', 'group');
-    this.nodes.rooms.setAttribute('aria-label', 'Rooms to clean');
+    bindTranslation(this.nodes.rooms, 'Rooms to clean', 'aria-label');
     map.append(img, this.nodes.rooms, this.nodes.mapEmpty, this.nodes.progress);
     this.nodes.mapBox = map;
     img.addEventListener('load', () => this.layoutMap());
@@ -138,7 +140,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
 
     const modes = el('div', 'modes');
     modes.setAttribute('role', 'radiogroup');
-    modes.setAttribute('aria-label', 'Cleaning mode');
+    bindTranslation(modes, 'Cleaning mode', 'aria-label');
     for (const m of MODES) {
       const b = el('button', 'mode');
       b.type = 'button';
@@ -188,12 +190,14 @@ export class FlatwhiteVacuumCard extends HTMLElement {
   private async call(domain: string, service: string, data: Record<string, unknown>) {
     if (this.busy || !this.data) return;
     this.busy = true;
+    this.actionError = false;
     this.setError('');
     this.update();
     try {
       await this.data.callService(domain, service, data);
       if (domain === 'dreame_vacuum') this.selected.clear();
     } catch (err) {
+      this.actionError = true;
       const message = `The vacuum didn't respond: ${(err as Error)?.message || 'try again'}`;
       this.setError(message);
       emitError(this, message);
@@ -318,7 +322,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
       pin.classList.toggle('selected', on);
       pin.classList.toggle('here', !!current && current === room.name);
       pin.setAttribute('aria-pressed', String(on));
-      pin.setAttribute('aria-label', `${room.name}${on ? ', selected' : ''}`);
+      bindTranslation(pin, `${room.name}${on ? ', selected' : ''}`, 'aria-label');
       pin.disabled = locked;
     }
     this.nodes.card.classList.toggle('locked', locked);
@@ -386,7 +390,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
       if (bars.childElementCount !== opts.length) bars.replaceChildren(...opts.map(() => el('i')));
       [...bars.children].forEach((bar, k) => bar.classList.toggle('on', k <= i));
       const next = opts.length ? opts[(i + 1) % opts.length] : '';
-      b.setAttribute('aria-label', `${st.label}: ${value}. Change to ${st.names[next] ?? next.replace(/_/g, ' ')}`);
+      bindTranslation(b, `${st.label}: ${value}. Change to ${st.names[next] ?? next.replace(/_/g, ' ')}`, 'aria-label');
       b.disabled = this.busy || !connected(this.data) || ent?.state === 'unavailable';
     }
     n.settings.hidden = [...this.settingButtons.values()].every((b) => b.hidden);

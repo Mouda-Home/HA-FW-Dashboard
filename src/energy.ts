@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, moreInfo, setAttr, setChildren, setStyleProp, setText, type Hass } from './types';
 import { addDays, anchorDay, bandOf, comparePct, monthToDate, startOfDay, summarize, VIEW_DAYS, windowFor, WindowCache, type Band, type Point, type View } from './energy-range';
 import {EnergyFlow} from './energy-flow';
@@ -68,14 +69,14 @@ export class FlatwhiteEnergyCard extends HTMLElement {
   static getStubConfig() { return { statistic: '' }; }
 
   setConfig(config: EnergyConfig) {
-    if (!config?.statistic) throw Error('Set statistic to your grid consumption (as chosen in Settings → Energy).');
+    if (!config?.statistic) throw Error(translate('Set statistic to your grid consumption (as chosen in Settings → Energy).'));
     const changed = config.statistic !== this.config.statistic || config.cost !== this.config.cost;
     this.config = { ...config };
     if (changed) { this.fetchedAt = 0; this.hourly = []; this.daily = []; this.costDaily = []; this.windows.clear(); this.dailyFrom = 0; }
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); this.tick = setInterval(() => this.update(), 60000); }
   disconnectedCallback() { if (this.tick) clearInterval(this.tick); this.flowView?.destroy(); }
@@ -116,7 +117,7 @@ export class FlatwhiteEnergyCard extends HTMLElement {
     const controls = el('div', 'controls');
     const views = el('div', 'views');
     views.setAttribute('role', 'group');
-    views.setAttribute('aria-label', 'Period');
+    bindTranslation(views, 'Period', 'aria-label');
     for (const [v, text] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month']] as [View, string][]) {
       const b = el('button', 'view', text) as HTMLButtonElement;
       b.type = 'button';
@@ -126,12 +127,12 @@ export class FlatwhiteEnergyCard extends HTMLElement {
     }
     const prev = el('button', 'step prev') as HTMLButtonElement;
     prev.type = 'button';
-    prev.setAttribute('aria-label', 'Earlier');
+    bindTranslation(prev, 'Earlier', 'aria-label');
     prev.append(icon('mdi:chevron-left'));
     prev.addEventListener('click', () => this.step(-1));
     const next = el('button', 'step next') as HTMLButtonElement;
     next.type = 'button';
-    next.setAttribute('aria-label', 'Later');
+    bindTranslation(next, 'Later', 'aria-label');
     next.append(icon('mdi:chevron-right'));
     next.addEventListener('click', () => this.step(1));
     controls.append(views, el('span', 'spacer'), prev, next);
@@ -150,7 +151,7 @@ export class FlatwhiteEnergyCard extends HTMLElement {
 
     // That day hour by hour.
     const hours = el('section', 'hours');
-    hours.setAttribute('aria-label', 'Hour by hour');
+    bindTranslation(hours, 'Hour by hour', 'aria-label');
     this.nodes.hourBars = el('div', 'hour-bars');
     const ticks = el('div', 'ticks');
     for (const t of ['00', '06', '12', '18', '24']) ticks.append(el('span', '', t));
@@ -160,7 +161,7 @@ export class FlatwhiteEnergyCard extends HTMLElement {
 
     // Week or Month: one bar per day, stacked by rate, with the average and the peak day.
     const range = el('section', 'range');
-    range.setAttribute('aria-label', 'Day by day');
+    bindTranslation(range, 'Day by day', 'aria-label');
     const plot = el('div', 'plot');
     this.nodes.rangeBars = el('div', 'range-bars');
     this.nodes.avg = el('div', 'avg');
@@ -189,7 +190,7 @@ export class FlatwhiteEnergyCard extends HTMLElement {
     this.applyAppearance();
   }
 
-  private locale() { return this.data?.locale?.language || navigator.language; }
+  private locale() { return uiLocale(this.data?.locale?.language); }
   private money(value: number) {
     const currency = (this.data as any)?.config?.currency || 'EUR';
     try { return new Intl.NumberFormat(this.locale(), { style: 'currency', currency }).format(value); } catch { return value.toFixed(2); }

@@ -1,3 +1,4 @@
+import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, moreInfo, setChildren, setText, type Hass, type Entity } from './types';
 import css from './printer.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
@@ -44,12 +45,12 @@ export class FlatwhitePrinterCard extends HTMLElement {
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: PrinterConfig) {
-    if (!config.prefix) throw new Error('Set the printer entity prefix, e.g. "p1s_01p00a3b0800406".');
+    if (!config.prefix) throw new Error(translate('Set the printer entity prefix, e.g. "p1s_01p00a3b0800406".'));
     this.config = { ...config };
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); this.cameraTimer = setInterval(() => this.refreshCamera(), CAMERA_REFRESH_MS); }
   disconnectedCallback() { if (this.confirmTimer) clearTimeout(this.confirmTimer); if (this.cameraTimer) clearInterval(this.cameraTimer); }
@@ -85,7 +86,7 @@ export class FlatwhitePrinterCard extends HTMLElement {
 
     // The printer's photo sits small in the header, like the vacuum's.
     const product = el('img', 'product');
-    (product as HTMLImageElement).alt = '';
+    bindTranslation((product as HTMLImageElement), '', 'alt');
     bindPhoto(product as HTMLImageElement, photoUrl('printer.webp'));
     head.append(titles, this.nodes.chip, product);
 
@@ -95,7 +96,7 @@ export class FlatwhitePrinterCard extends HTMLElement {
     stage.addEventListener('click', () => { this.showModel = !this.showModel; this.update(); });
     this.nodes.stage = stage;
     this.nodes.view = el('img', 'view');
-    (this.nodes.view as HTMLImageElement).alt = '';
+    bindTranslation((this.nodes.view as HTMLImageElement), '', 'alt');
     this.nodes.badge = el('span', 'badge');
     stage.append(this.nodes.view, this.nodes.badge);
 
@@ -127,15 +128,15 @@ export class FlatwhitePrinterCard extends HTMLElement {
 
     // AMS slots.
     this.nodes.ams = el('div', 'ams');
-    this.nodes.ams.setAttribute('aria-label', 'Filament');
+    bindTranslation(this.nodes.ams, 'Filament', 'aria-label');
 
     // Actions: light, camera, pause/resume and stop (when the integration offers them).
     const actions = el('div', 'actions');
     const mk = (cls: string, glyph: string, label: string, fn: () => void) => {
       const b = el('button', `round ${cls}`);
       (b as HTMLButtonElement).type = 'button';
-      b.setAttribute('aria-label', label);
-      b.title = label;
+      bindTranslation(b, label, 'aria-label');
+      bindTranslation(b, label, 'title');
       b.append(icon(glyph));
       b.addEventListener('click', fn);
       const wrap = el('div', 'action');
@@ -225,7 +226,7 @@ export class FlatwhitePrinterCard extends HTMLElement {
     const layers = Number(this.st('total_layer_count'));
     const end = new Date(this.st('end_time') ?? '');
     const hoursLeft = Number(this.st('remaining_time'));
-    const locale = this.data.locale?.language || navigator.language;
+    const locale = uiLocale(this.data.locale?.language);
 
     n.card.dataset.state = status;
     setText(n.name, this.config.name || this.st('printer_name') || 'Printer');
@@ -270,7 +271,7 @@ export class FlatwhitePrinterCard extends HTMLElement {
     n.stage.hidden = !pic;
     setText(n.badge, useCamera ? 'Live' : pic && active ? 'Model' : '');
     n.badge.hidden = !n.badge.textContent;
-    n.stage.setAttribute('aria-label', useCamera ? 'Camera. Tap to show the model' : 'Model preview');
+    bindTranslation(n.stage, useCamera ? 'Camera. Tap to show the model' : 'Model preview', 'aria-label');
     (n.stage as HTMLButtonElement).disabled = !active;
 
     // Progress.
@@ -306,7 +307,7 @@ export class FlatwhitePrinterCard extends HTMLElement {
         const name = empty ? 'Empty' : String(a.name || t.state).replace(/^Bambu\s+/, '');
         const remain = Number(a.remain);
         slot.append(dot, el('span', 'slot-name', name), el('span', 'slot-meta', empty ? `Slot ${a.slot ?? i + 1}` : remain >= 0 ? `${remain}%` : String(a.type || '')));
-        slot.title = empty ? `Slot ${a.slot ?? i + 1}: empty` : `${a.name || t.state}${remain >= 0 ? `, ${remain}% left` : ''}`;
+        bindTranslation(slot, empty ? `Slot ${a.slot ?? i + 1}: empty` : `${a.name || t.state}${remain >= 0 ? `, ${remain}% left` : ''}`, 'title');
         return slot;
       }));
     }

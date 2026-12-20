@@ -1,3 +1,4 @@
+import { bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, fillRanges, setChildren, setText, syncRange, throttle, type Hass, type Entity } from './types';
 import css from './tv.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
@@ -65,12 +66,12 @@ export class FlatwhiteTvCard extends HTMLElement {
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: TvConfig) {
-    if (!config.entity?.startsWith('media_player.')) throw new Error('Select the TV media player.');
+    if (!config.entity?.startsWith('media_player.')) throw new Error(translate('Select the TV media player.'));
     this.config = { ...config };
     this.build();
     this.update();
   }
-  set hass(value: Hass) { this.data = value; this.update(); }
+  set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); }
   getCardSize() { return 6; }
@@ -110,7 +111,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     // With tv.webp the illustration sits on the photo's screen; without it, on a drawn panel.
     const frame = el('div', 'frame drawn');
     const photo = el('img', 'photo');
-    photo.alt = '';
+    bindTranslation(photo, '', 'alt');
     photo.hidden = true;
     const screen = el('div', 'screen');
     const url = photoUrl('tv.webp');
@@ -130,7 +131,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     if (ratio) { reserveBox(photo, ratio); showPhoto(true); }
     void hasPhoto(url).then((ok) => { if (ok || ratio) showPhoto(ok); });
     const art = el('img', 'art');
-    art.alt = '';
+    bindTranslation(art, '', 'alt');
     art.decoding = 'async';
     art.addEventListener('error', () => { art.hidden = true; });
     art.addEventListener('load', () => { art.hidden = false; });
@@ -152,9 +153,9 @@ export class FlatwhiteTvCard extends HTMLElement {
     volume.type = 'range';
     volume.min = '0';
     volume.max = '100';
-    volume.setAttribute('aria-label', 'Volume');
+    bindTranslation(volume, 'Volume', 'aria-label');
     volume.addEventListener('input', () => {
-      this.nodes.volumeLabel.textContent = `${volume.value}%`;
+      bindTranslation(this.nodes.volumeLabel, `${volume.value}%`);
       syncRange(volume);
       this.setVolume(Number(volume.value));
     });
@@ -167,7 +168,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     controls.append(this.nodes.mute, volume, this.nodes.volumeLabel, this.nodes.play);
 
     const source = el('select', 'source');
-    source.setAttribute('aria-label', 'Source');
+    bindTranslation(source, 'Source', 'aria-label');
     source.addEventListener('change', () => { if (source.value) void this.call('select_source', { source: source.value }); });
     this.nodes.source = source;
 
@@ -267,7 +268,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     setText(n.status, on ? ['On', what].filter(Boolean).join(' · ') : state === 'unavailable' ? 'Unavailable' : 'Off');
     n.card.classList.toggle('on', on);
     n.power.classList.toggle('active', on);
-    n.power.setAttribute('aria-label', on ? 'Turn the TV off' : 'Turn the TV on');
+    bindTranslation(n.power, on ? 'Turn the TV off' : 'Turn the TV on', 'aria-label');
     n.power.setAttribute('aria-pressed', String(on));
     (n.power as HTMLButtonElement).disabled = this.busy || !connected(this.data) || state === 'unavailable';
 
@@ -279,11 +280,11 @@ export class FlatwhiteTvCard extends HTMLElement {
     input.disabled = !on || !connected(this.data);
     const muted = !!a.is_volume_muted;
     setChildren(n.mute, String(muted), () => [icon(muted ? 'mdi:volume-off' : 'mdi:volume-high')]);
-    n.mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    bindTranslation(n.mute, muted ? 'Unmute' : 'Mute', 'aria-label');
     (n.mute as HTMLButtonElement).disabled = !on || this.busy;
     const playing = state === 'playing';
     setChildren(n.play, String(playing), () => [icon(playing ? 'mdi:pause' : 'mdi:play')]);
-    n.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    bindTranslation(n.play, playing ? 'Pause' : 'Play', 'aria-label');
     (n.play as HTMLButtonElement).disabled = !on || this.busy;
 
     const sources: string[] = a.source_list ?? [];
