@@ -2,10 +2,11 @@ import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
 GlobalRegistrator.register({ url: 'http://localhost/' });
-const { language, setLocale, t, installLanguageControl, uiLocale } = await import('../src/i18n');
+const { language, setLocale, t, installLanguageControl, uiLocale, reloadOverride } = await import('../src/i18n');
 const { el, button, setText, setAttr } = await import('../src/types');
 afterEach(() => {
   localStorage.removeItem('flatwhite-language');
+  reloadOverride();
   document.documentElement.lang = 'en';
   setLocale('en');
   document.body.replaceChildren();
@@ -24,12 +25,16 @@ describe('Flatwhite language selection', () => {
   test('manual override takes precedence and auto removes it', () => {
     setLocale('fr');
     localStorage.setItem('flatwhite-language', 'en');
+    reloadOverride();
     expect(language()).toBe('en');
     expect(uiLocale('fr-CH')).toBe('en');
+    expect(uiLocale('en-GB')).toBe('en-GB');
     localStorage.setItem('flatwhite-language', 'fr');
+    reloadOverride();
     setLocale('en');
     expect(language()).toBe('fr');
     localStorage.removeItem('flatwhite-language');
+    reloadOverride();
     expect(language()).toBe('en');
     installLanguageControl();
     expect(typeof (window as any).flatwhiteSetLanguage).toBe('function');
@@ -44,6 +49,22 @@ describe('Flatwhite language selection', () => {
     expect(t('Coffee ready in 3 min')).toBe('Café prêt dans 3 min');
     expect(t('Charging · 12 kW · full at 18:30')).toBe('En charge · 12 kW · charge complète à 18:30');
     expect(t('Custom room name')).toBe('Custom room name');
+  });
+  test('leaves names that only look like messages alone', () => {
+    setLocale('fr');
+    expect(t('Bedside left')).toBe('Bedside left');
+    expect(t('12 min left')).toBe('Reste 12 min');
+    expect(t('Now Playing lamp')).toBe('Now Playing lamp');
+    expect(t('Now 14°')).toBe('Maintenant 14°');
+    expect(t('Chargedock')).toBe('Chargedock');
+    expect(t('Charged · limit 80%')).toBe('Chargé · limite 80%');
+  });
+  test('English pages do not track labels that have no French form', () => {
+    setLocale('en');
+    const name = el('span', '', 'Bedside left');
+    setLocale('fr');
+    expect(name.textContent).toBe('Bedside left');
+    setLocale('en');
   });
   test('updates labels created before the Home Assistant locale arrives', () => {
     setLocale('en');

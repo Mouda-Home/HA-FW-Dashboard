@@ -87,16 +87,17 @@ Flatwhite is the opposite trade:
 
 ## Language
 
-The interface follows the browser language when it is French (`fr`); otherwise it stays in English.
-A manual override is available from the browser developer console:
+Flatwhite speaks English and French. It follows your Home Assistant language, then the browser's; any other language shows English.
+
+To pick a language on one browser, run this in its developer console (the page reloads):
 
 ```js
 window.flatwhiteSetLanguage('fr')   // French
 window.flatwhiteSetLanguage('en')   // English
-window.flatwhiteSetLanguage('auto') // Follow the browser language
+window.flatwhiteSetLanguage('auto') // Follow Home Assistant, then the browser
 ```
 
-The current translation pass covers shared labels, common controls and status messages. Some card-specific text and integration-provided names may still appear in English.
+The French covers the shared labels, controls and status messages. Some card-specific text may still be in English.
 
 ## Install
 
@@ -415,9 +416,3 @@ Flatwhite is free and made in my spare time. If it made your home a little nicer
 ## License
 
 MIT. Product names and trademarks belong to their owners. This project isn't affiliated with Apple, La Marzocco, Tesla, Dreame/Mova, Bosch, LG, Sonos or Home Assistant.
-# Interface language
-
-Flatwhite supports English and French. It follows the Home Assistant locale automatically, falling back to the document and browser language. Other languages use English.
-
-To override the language on one browser, run `window.flatwhiteSetLanguage('fr')` or `window.flatwhiteSetLanguage('en')` in the browser console. Use `window.flatwhiteSetLanguage('auto')` to restore automatic selection. The page reloads after changing this setting.
-

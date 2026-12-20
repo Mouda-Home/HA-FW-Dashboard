@@ -4,7 +4,7 @@ import { extraFrench, translatePattern } from './fr';
  * is the fallback. A user override can be set with localStorage key `flatwhite-language` (fr/en/auto).
  */
 export const FR: Record<string, string> = {
-  'Unavailable':'Indisponible','Off':'Éteint','On':'Allumé','Home':'Accueil','Home Assistant':'Home Assistant',
+  'Unavailable':'Indisponible','Off':'Éteint','On':'Allumé','Home':'Maison','Home Assistant':'Home Assistant',
   'Rooms':'Pièces','Room':'Pièce','Lights':'Éclairage','Listening':'Audio','Coffee':'Café','TV':'TV',
   'Dishwasher':'Lave-vaisselle','Tesla':'Tesla','Robot vacuum':'Robot aspirateur','Vacuum':'Aspirateur',
   'Printer':'Imprimante 3D','Network':'Réseau','Electricity':'Électricité','Energy':'Énergie','Weather':'Météo',
@@ -50,26 +50,40 @@ export function setLocale(locale?: string) {
     for (const listener of localeListeners) listener();
   }
 }
-function storedOverride(): 'fr'|'en'|'auto' {
+// Read once: flatwhiteSetLanguage reloads the page, and t() runs on every label update.
+function readOverride(): 'fr'|'en'|'auto' {
   try { const v=localStorage.getItem('flatwhite-language'); if(v==='fr'||v==='en') return v; } catch {}
   return 'auto';
 }
+let override = readOverride();
+function storedOverride(): 'fr'|'en'|'auto' { return override; }
+/** Re-reads the saved override. Only tests need this; the page reloads when it changes. */
+export function reloadOverride() { override = readOverride(); }
 export function language(): 'fr'|'en' {
   const o=storedOverride();
   if(o!=='auto') return o;
   const lang=(homeAssistantLocale || document.documentElement.lang || navigator.language || 'en').toLowerCase();
   return lang.startsWith('fr') ? 'fr' : 'en';
 }
+/** The locale for dates and numbers. A language override keeps the regional variant when it matches (en-GB stays en-GB). */
 export function uiLocale(locale?: string): string {
-  const override = storedOverride();
-  return override === 'auto' ? locale || homeAssistantLocale || document.documentElement.lang || navigator.language : override;
+  const chosen = storedOverride();
+  const auto = locale || homeAssistantLocale || document.documentElement.lang || navigator.language;
+  return chosen === 'auto' || (auto || '').toLowerCase().startsWith(chosen) ? auto : chosen;
+}
+// French forms already worked out. Labels repeat on every Home Assistant update, and a miss runs every pattern.
+const french = new Map<string, string>();
+function toFrench(value: string): string {
+  const known = french.get(value);
+  if (known !== undefined) return known;
+  let translated = FR[value] ?? translatePattern(value);
+  if (translated === undefined) translated = value.includes(' · ') ? value.split(' · ').map(toFrench).join(' · ') : value;
+  if (french.size > 2000) french.clear();
+  french.set(value, translated);
+  return translated;
 }
 export function t(value: string): string {
-  if (language() !== 'fr') return value;
-  const translated = FR[value] ?? translatePattern(value);
-  if (translated !== undefined) return translated;
-  if (value.includes(' · ')) return value.split(' · ').map(part => t(part)).join(' · ');
-  return value;
+  return language() === 'fr' ? toFrench(value) : value;
 }
 
 // Static labels can be created before Home Assistant supplies its locale.
@@ -79,6 +93,12 @@ const byNode = new WeakMap<Element, Map<string, Binding>>();
 const cleanup = new FinalizationRegistry<Binding>(binding => bindings.delete(binding));
 export function bindTranslation(node: Element, source: string, attribute?: string) {
   const rendered = t(source);
+  // Names, numbers and anything else with no French form never change language: no need to track them.
+  if (!byNode.has(node) && toFrench(source) === source) {
+    if (attribute) { if (node.getAttribute(attribute) !== rendered) node.setAttribute(attribute, rendered); }
+    else if (node.textContent !== rendered) node.textContent = rendered;
+    return rendered;
+  }
   let entries = byNode.get(node);
   if (!entries) { entries = new Map(); byNode.set(node, entries); }
   const key = attribute ?? '';
