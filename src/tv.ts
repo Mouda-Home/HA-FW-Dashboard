@@ -165,7 +165,18 @@ export class FlatwhiteTvCard extends HTMLElement {
     this.nodes.play = el('button', 'round');
     (this.nodes.play as HTMLButtonElement).type = 'button';
     this.nodes.play.addEventListener('click', () => void this.call('media_play_pause'));
-    controls.append(this.nodes.mute, volume, this.nodes.volumeLabel, this.nodes.play);
+    /* v2: a TV that reports no level gets down / up buttons instead of a slider stuck at 0. */
+    const steps = el('div', 'volume-steps');
+    for (const [service, label, glyph] of [['volume_down', 'Volume down', 'mdi:volume-minus'], ['volume_up', 'Volume up', 'mdi:volume-plus']]) {
+      const b = el('button', 'round');
+      b.type = 'button';
+      b.append(icon(glyph));
+      bindTranslation(b, label, 'aria-label');
+      b.addEventListener('click', () => void this.call(service));
+      steps.append(b);
+    }
+    this.nodes.steps = steps;
+    controls.append(this.nodes.mute, steps, volume, this.nodes.volumeLabel, this.nodes.play);
 
     const source = el('select', 'source');
     bindTranslation(source, 'Source', 'aria-label');
@@ -270,7 +281,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     n.power.classList.toggle('active', on);
     bindTranslation(n.power, on ? 'Turn the TV off' : 'Turn the TV on', 'aria-label');
     n.power.setAttribute('aria-pressed', String(on));
-    (n.power as HTMLButtonElement).disabled = this.busy || !connected(this.data) || state === 'unavailable';
+    (n.power as HTMLButtonElement).disabled = this.busy || !connected(this.data) || state === 'unavailable' || (!on && !!a.supported_features && !(a.supported_features & 128));
 
     const volume = Math.round(Number(a.volume_level ?? 0) * 100);
     const input = n.volume as HTMLInputElement;
@@ -278,6 +289,10 @@ export class FlatwhiteTvCard extends HTMLElement {
     if (!dragging) input.value = String(volume);
     setText(n.volumeLabel, `${dragging ? input.value : volume}%`);
     input.disabled = !on || !connected(this.data);
+    const stepped = on && a.volume_level === undefined && !!((a.supported_features ?? 0) & 1024);
+    n.steps.hidden = !stepped;
+    input.hidden = n.volumeLabel.hidden = stepped;
+    for (const b of n.steps.querySelectorAll('button')) b.disabled = this.busy || !connected(this.data);
     const muted = !!a.is_volume_muted;
     setChildren(n.mute, String(muted), () => [icon(muted ? 'mdi:volume-off' : 'mdi:volume-high')]);
     bindTranslation(n.mute, muted ? 'Unmute' : 'Mute', 'aria-label');

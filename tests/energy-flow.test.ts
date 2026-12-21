@@ -5,7 +5,7 @@ afterAll(() => GlobalRegistrator.unregister());
 afterEach(() => document.body.replaceChildren());
 const { energyFromPreferences, liveEnergy, energyTotals, energyActivity } = await import('../src/energy-sources');
 const { FlatwhiteEnergyCard } = await import('../src/energy');
-customElements.define('flatwhite-energy-card', FlatwhiteEnergyCard);
+customElements.define('flatwhite-v2-energy-card', FlatwhiteEnergyCard);
 const prefs = {
   energy_sources: [
     { type: 'grid', stat_energy_from: 'sensor.import', stat_energy_to: 'sensor.export', stat_rate: 'sensor.grid_power' },
@@ -109,7 +109,7 @@ describe('Energy accounting over matching periods', () => {
 describe('Electricity source DOM', () => {
   test('live directions, matching source totals and period requests update in place', async () => {
     const { hass, requests } = fixture();
-    const card = document.createElement('flatwhite-energy-card') as any;
+    const card = document.createElement('flatwhite-v2-energy-card') as any;
     card.setConfig(config()); document.body.append(card); card.hass = hass; await settle();
     const root = card.shadowRoot as ShadowRoot;
     expect(root.querySelector('.flow-home .flow-value')?.textContent).toBe('500 W');
@@ -127,7 +127,7 @@ describe('Electricity source DOM', () => {
   });
   test('solar wholly charging a battery does not animate into a zero-load home', async () => {
     const {hass}=fixture();hass.states['sensor.grid_power'].state='0';hass.states['sensor.sun'].state='0.5';
-    const card=document.createElement('flatwhite-energy-card') as any;card.setConfig(config());document.body.append(card);card.hass=hass;await settle();
+    const card=document.createElement('flatwhite-v2-energy-card') as any;card.setConfig(config());document.body.append(card);card.hass=hass;await settle();
     const root=card.shadowRoot as ShadowRoot;
     expect(root.querySelector('.flow-home .flow-value')?.textContent).toBe('0 W');
     expect(root.querySelector('.flow-line.solarBattery')?.classList.contains('running')).toBe(true);
@@ -139,7 +139,7 @@ describe('Electricity source DOM', () => {
     hass.states['sensor.grid_power'].state = '400';
     hass.states['sensor.sun'].state = '0.036';
     hass.states['sensor.pack'].state = '36';
-    const card = document.createElement('flatwhite-energy-card') as any;
+    const card = document.createElement('flatwhite-v2-energy-card') as any;
     const cfg = config();
     const flow = {...cfg.flow, battery_invert: true};
     card.setConfig({...cfg, flow: {...flow, battery_charge_source: 'solar'}});
@@ -191,7 +191,7 @@ describe('Electricity source DOM', () => {
     hass.states['sensor.grid_power'].state = '200';
     hass.states['sensor.sun'].state = '1';
     hass.states['sensor.pack'].state = '-400';
-    const card = document.createElement('flatwhite-energy-card') as any;
+    const card = document.createElement('flatwhite-v2-energy-card') as any;
     const cfg = config();
     card.setConfig({...cfg, flow: {...cfg.flow, battery_charge_source: 'solar'}});
     document.body.append(card); card.hass = hass; await settle();
@@ -230,7 +230,7 @@ describe('Electricity source DOM', () => {
     ];
     delete hass.states['sensor.grid_power'];
     delete hass.states['sensor.soc'];
-    const card = document.createElement('flatwhite-energy-card') as any;
+    const card = document.createElement('flatwhite-v2-energy-card') as any;
     card.setConfig(cfg); document.body.append(card); card.hass = hass; await settle();
     const root = card.shadowRoot as ShadowRoot;
     const diagram = root.querySelector<HTMLElement>('.flow-map')!;
@@ -245,7 +245,7 @@ describe('Electricity source DOM', () => {
   });
   test('statistics failure has a retry and does not hide live power', async () => {
     const f = fixture(); f.fail(true);
-    const card = document.createElement('flatwhite-energy-card') as any;
+    const card = document.createElement('flatwhite-v2-energy-card') as any;
     card.setConfig(config()); document.body.append(card); card.hass = f.hass; await settle();
     const root = card.shadowRoot as ShadowRoot;
     expect(root.querySelector('.flow-home .flow-value')?.textContent).toBe('500 W');
@@ -258,15 +258,15 @@ describe('Electricity source DOM', () => {
 
 test('partial energy YAML merges optional live sensors with discovered Energy settings', async () => {
   const {FlatwhiteHomeCard}=await import('../src/home');
-  if(!customElements.get('flatwhite-home-card'))customElements.define('flatwhite-home-card',FlatwhiteHomeCard);
+  if(!customElements.get('flatwhite-v2-home-card'))customElements.define('flatwhite-v2-home-card',FlatwhiteHomeCard);
   const { hass, requests } = fixture();
   const stats = hass.callWS;
   hass.callWS = async (request: any) => request.type === 'energy/get_prefs' ? prefs : stats(request);
   hass.entities = {}; hass.devices = {}; hass.areas = {};
-  const home = document.createElement('flatwhite-home-card') as any;
+  const home = document.createElement('flatwhite-v2-home-card') as any;
   home.setConfig({ energy: { flow: { solar: 'sensor.sun', battery: 'sensor.pack', charger: 'sensor.wallbox' } } });
   document.body.append(home); home.hass = hass; await settle(); await settle();
-  const energy = home.shadowRoot.querySelector('flatwhite-energy-card');
+  const energy = home.shadowRoot.querySelector('flatwhite-v2-energy-card');
   expect(energy).not.toBeNull();
   expect(energy.shadowRoot.querySelector('.flow-home .flow-value').textContent).toBe('500 W');
   expect(home.shadowRoot.querySelector('[data-key="energy-export"]')?.textContent).toContain('Exporting');
@@ -279,7 +279,7 @@ describe('Battery SOC without power readings', () => {
     const cfg=mode==='discovered'?settings():{statistic:'sensor.import',flow:{battery_level:'sensor.soc'}};
     const live=liveEnergy(hass,cfg);
     expect(live.battery).toBeUndefined();expect(live.level).toBe(64);expect(live.home).toBeUndefined();
-    const card=document.createElement('flatwhite-energy-card') as any;
+    const card=document.createElement('flatwhite-v2-energy-card') as any;
     card.setConfig(cfg);document.body.append(card);card.hass=hass;await settle();
     const root=card.shadowRoot as ShadowRoot;
     expect(root.querySelector('.flow-battery .flow-value')?.textContent).toBe('Unavailable');

@@ -7,7 +7,7 @@ afterEach(() => document.body.replaceChildren());
 
 const { discover } = await import('../src/discover');
 const { FlatwhiteTeslaCard, carGlance, carDataAge, carIds, chargeState, fullTime } = await import('../src/tesla');
-customElements.define('flatwhite-tesla-card', FlatwhiteTeslaCard);
+customElements.define('flatwhite-v2-tesla-card', FlatwhiteTeslaCard);
 
 const ent = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({ entity_id, state, attributes });
 
@@ -83,7 +83,7 @@ describe('Car card with a Stellantis car', () => {
   const setup = (over: Record<string, string> = {}) => {
     const { hass, calls } = stellantisHass(over);
     const config = discover(hass).tesla!;
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(config);
     document.body.append(card);
     card.hass = hass;
@@ -125,7 +125,7 @@ describe('Car card with a Stellantis car', () => {
 
 describe('Car card with a Stellantis car: review fixes', () => {
   const mountCar = (hass: any) => {
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(discover(hass).tesla!);
     document.body.append(card);
     card.hass = hass;
@@ -188,7 +188,7 @@ describe('Car card with a Tesla (unchanged)', () => {
       ent('number.m3_charge_limit', '90'), ent('sensor.m3_charging', 'charging'), ent('sensor.m3_charger_power', '11'),
       ent('binary_sensor.m3_status', 'on'), ent('lock.m3_lock', 'locked'), ent('switch.m3_sentry_mode', 'on'),
     ].map(e => [e.entity_id, e]));
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig({ prefix: 'm3', name: 'Model 3' });
     document.body.append(card);
     card.hass = { states, connection: { connected: true }, callService: async () => {} };
@@ -240,11 +240,11 @@ describe('Choosing a car by Home Assistant device', () => {
   test('the home card renders and controls only the selected car, and can change selection', async () => {
     await import('../src/index');
     const { hass, calls } = twoCars();
-    const home = document.createElement('flatwhite-home-card') as any;
+    const home = document.createElement('flatwhite-v2-home-card') as any;
     home.setConfig({ car: { device: 'car2' } });
     document.body.append(home);
     home.hass = hass;
-    const car = () => { const outer = home.shadowRoot.querySelector('flatwhite-tesla-card'); return outer?.shadowRoot.querySelector('flatwhite-tesla-card:not([hidden])') || outer; };
+    const car = () => { const outer = home.shadowRoot.querySelector('flatwhite-v2-tesla-card'); return outer?.shadowRoot.querySelector('flatwhite-v2-tesla-card:not([hidden])') || outer; };
     expect(car()?.shadowRoot.querySelector('h2')?.textContent).toBe('Family car');
     expect(car()?.shadowRoot.querySelector('.level')?.textContent).toBe('42');
     expect(car()?.shadowRoot.querySelector('.car img')?.getAttribute('data-photo')).toBe('/local/stellantis_vehicles/vr4.png');
@@ -275,10 +275,10 @@ describe('Choosing a car by Home Assistant device', () => {
     const { hass, calls } = twoCars();
     const config = discover(hass).tesla!;
     expect(config.vehicles?.length).toBe(2);
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(config); document.body.append(card); card.hass = hass;
     const root = card.shadowRoot as ShadowRoot;
-    const active = () => root.querySelector('flatwhite-tesla-card:not([hidden])')!.shadowRoot!;
+    const active = () => root.querySelector('flatwhite-v2-tesla-card:not([hidden])')!.shadowRoot!;
     const choose = (name: string) => ([...root.querySelectorAll('button')] as HTMLButtonElement[]).find(b => b.textContent === name)!.click();
     expect(active().querySelector('h2')?.textContent).toBe('e-208');
     (active().querySelectorAll('button.action')[0] as HTMLElement).click();
@@ -302,11 +302,11 @@ describe('Choosing a car by Home Assistant device', () => {
 
   test('unrelated state updates preserve the selected car and every child node', () => {
     const { hass } = twoCars();
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(discover(hass).tesla!); document.body.append(card); card.hass = hass;
     const root = card.shadowRoot as ShadowRoot;
     (root.querySelectorAll('.car-tab')[1] as HTMLElement).click();
-    const child = root.querySelector('flatwhite-tesla-card:not([hidden])')!;
+    const child = root.querySelector('flatwhite-v2-tesla-card:not([hidden])')!;
     const nodes = [...child.shadowRoot!.querySelectorAll('*')];
     card.hass = { ...hass, states: { ...hass.states, 'sensor.unrelated': ent('sensor.unrelated', '99') } };
     expect(card.activeConfig.device).toBe('car2');
@@ -315,9 +315,9 @@ describe('Choosing a car by Home Assistant device', () => {
 
   test('vertical gestures and gestures on action buttons never switch cars', () => {
     const { hass } = twoCars();
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(discover(hass).tesla!); document.body.append(card); card.hass = hass;
-    const child = card.shadowRoot.querySelector('flatwhite-tesla-card:not([hidden])');
+    const child = card.shadowRoot.querySelector('flatwhite-v2-tesla-card:not([hidden])');
     const send = (target: HTMLElement, type: string, touches: any[], changedTouches: any[] = []) => {
       const event = new Event(type, { bubbles: true, composed: true });
       Object.assign(event, { touches, changedTouches }); target.dispatchEvent(event);
@@ -334,7 +334,7 @@ describe('Choosing a car by Home Assistant device', () => {
 
   test('tabs support arrow keys and single-car cards have no switcher', () => {
     const { hass } = twoCars();
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(discover(hass).tesla!); document.body.append(card); card.hass = hass;
     const root = card.shadowRoot as ShadowRoot;
     const tabs = root.querySelectorAll('.car-tab');
@@ -349,10 +349,10 @@ describe('Choosing a car by Home Assistant device', () => {
 
   test('reduced effects reach every car in the switcher', () => {
     const { hass } = twoCars();
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(discover(hass).tesla!); document.body.append(card); card.hass = hass;
     card.setAttribute('effects', 'reduced');
-    expect([...card.shadowRoot.querySelectorAll('flatwhite-tesla-card')].every((c: any) => c.getAttribute('effects') === 'reduced')).toBe(true);
+    expect([...card.shadowRoot.querySelectorAll('flatwhite-v2-tesla-card')].every((c: any) => c.getAttribute('effects') === 'reduced')).toBe(true);
   });
 
 });
@@ -362,7 +362,7 @@ describe('Charging data age', () => {
   function mount(over: Record<string, string> = {}) {
     const { hass } = stellantisHass({ 'binary_sensor.vr3_ladt': 'on', 'sensor.vr3_laderate': '56', ...over });
     const config = discover(hass).tesla!;
-    const card = document.createElement('flatwhite-tesla-card') as any;
+    const card = document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(config);
     document.body.append(card);
     card.hass = hass;
@@ -458,7 +458,7 @@ describe('Wallbox readings alongside car telemetry', () => {
     hass.states['sensor.wallbox'].attributes.unit_of_measurement='kW';hass.states['sensor.wallbox'].state='10.2';hass.connection.connected=false;expect(wallboxReading(hass,config)).toBeUndefined();
   });
   test('wallbox activity preserves old car values and age, with stop still targeting the car', async () => {
-    const {hass,config,calls}=fleet();const card=document.createElement('flatwhite-tesla-card') as any;
+    const {hass,config,calls}=fleet();const card=document.createElement('flatwhite-v2-tesla-card') as any;
     card.setConfig(config);document.body.append(card);card.hass=hass;const root=card.shadowRoot as ShadowRoot;
     expect(root.querySelector('.status')?.textContent).toContain('Last update 15h ago');
     expect(root.querySelector('.level')?.textContent).toBe('64');expect(root.querySelector('.range')?.textContent).toBe('212 km');
@@ -475,33 +475,33 @@ describe('Wallbox readings alongside car telemetry', () => {
   });
   test('Home supplies shared context to each car without rebuilding on unrelated updates', async () => {
     await import('../src/index');const {hass}=fleet();
-    const home=document.createElement('flatwhite-home-card') as any;home.setConfig({energy:{flow:{charger:'sensor.wallbox'}}});document.body.append(home);home.hass=hass;
-    const outer=home.shadowRoot.querySelector('flatwhite-tesla-card');const children=[...outer.shadowRoot.querySelectorAll('flatwhite-tesla-card')];
+    const home=document.createElement('flatwhite-v2-home-card') as any;home.setConfig({energy:{flow:{charger:'sensor.wallbox'}}});document.body.append(home);home.hass=hass;
+    const outer=home.shadowRoot.querySelector('flatwhite-v2-tesla-card');const children=[...outer.shadowRoot.querySelectorAll('flatwhite-v2-tesla-card')];
     expect(children[0].shadowRoot.querySelector('.wallbox').textContent).toContain('10.2 kW');expect(children[1].shadowRoot.querySelector('.wallbox').hidden).toBe(true);
     expect(home.shadowRoot.querySelector('[data-key=tesla]')?.textContent).toContain('10.2 kW (wallbox)');
     expect(home.shadowRoot.querySelector('[data-key=energy-charger]')===null).toBe(true);
-    home.hass={...hass,states:{...hass.states}};expect(home.shadowRoot.querySelector('flatwhite-tesla-card')===outer).toBe(true);
+    home.hass={...hass,states:{...hass.states}};expect(home.shadowRoot.querySelector('flatwhite-v2-tesla-card')===outer).toBe(true);
     hass.states['binary_sensor.vr3_eingesteckt'].state='off';hass.states['binary_sensor.vr4_eingesteckt'].state='on';home.hass={...hass};
     expect(children[0].shadowRoot.querySelector('.wallbox').hidden).toBe(true);expect(children[1].shadowRoot.querySelector('.wallbox').textContent).toContain('10.2 kW');
     outer.shadowRoot.querySelectorAll('[role=tab]')[1].click();expect(home.shadowRoot.querySelector('[data-key=tesla]')?.textContent).toContain('Partner car');
   });
   test('Home pins an explicit charger to its device, independent of the selected tab', async () => {
     await import('../src/index');const {hass}=fleet();hass.states['binary_sensor.vr4_eingesteckt'].state='on';
-    const home=document.createElement('flatwhite-home-card') as any;home.setConfig({car:{device:'car2',charger:'sensor.wallbox'}});document.body.append(home);home.hass=hass;
-    const outer=home.shadowRoot.querySelector('flatwhite-tesla-card'),children=[...outer.shadowRoot.querySelectorAll('flatwhite-tesla-card')];
+    const home=document.createElement('flatwhite-v2-home-card') as any;home.setConfig({car:{device:'car2',charger:'sensor.wallbox'}});document.body.append(home);home.hass=hass;
+    const outer=home.shadowRoot.querySelector('flatwhite-v2-tesla-card'),children=[...outer.shadowRoot.querySelectorAll('flatwhite-v2-tesla-card')];
     expect(children[0].shadowRoot.querySelector('.wallbox').hidden).toBe(true);expect(children[1].shadowRoot.querySelector('.wallbox').hidden).toBe(false);
     outer.shadowRoot.querySelectorAll('[role=tab]')[0].click();expect(children[0].shadowRoot.querySelector('.wallbox').hidden).toBe(true);
   });
   test('per-device charger maps support separate wallboxes without leaking readings', async () => {
     await import('../src/index');const {hass}=fleet();hass.states['binary_sensor.vr4_eingesteckt'].state='on';hass.states['sensor.second_wallbox']=ent('sensor.second_wallbox','7400',{unit_of_measurement:'W'});
-    const home=document.createElement('flatwhite-home-card') as any;home.setConfig({car:{device:'car2',chargers:{car1:'sensor.wallbox',car2:'sensor.second_wallbox'}}});document.body.append(home);home.hass=hass;
-    const children=[...home.shadowRoot.querySelector('flatwhite-tesla-card').shadowRoot.querySelectorAll('flatwhite-tesla-card')];
+    const home=document.createElement('flatwhite-v2-home-card') as any;home.setConfig({car:{device:'car2',chargers:{car1:'sensor.wallbox',car2:'sensor.second_wallbox'}}});document.body.append(home);home.hass=hass;
+    const children=[...home.shadowRoot.querySelector('flatwhite-v2-tesla-card').shadowRoot.querySelectorAll('flatwhite-v2-tesla-card')];
     expect(children[0].shadowRoot.querySelector('.wallbox').textContent).toContain('10.2 kW');expect(children[1].shadowRoot.querySelector('.wallbox').textContent).toContain('7.4 kW');
   });
   test('Home discovers an EV device power sensor from Energy settings', async () => {
     await import('../src/index');const {hass}=fleet();hass.callWS=async(req:any)=>req.type==='energy/get_prefs'?{energy_sources:[{type:'grid',stat_energy_from:'sensor.grid_import'}],device_consumption:[{stat_consumption:'sensor.ev_energy',name:'EV charger',stat_rate:'sensor.wallbox'}]}:{};
-    const home=document.createElement('flatwhite-home-card') as any;home.setConfig({});document.body.append(home);home.hass=hass;await new Promise(r=>setTimeout(r,15));
-    const first=home.shadowRoot.querySelector('flatwhite-tesla-card').shadowRoot.querySelector('flatwhite-tesla-card');
+    const home=document.createElement('flatwhite-v2-home-card') as any;home.setConfig({});document.body.append(home);home.hass=hass;await new Promise(r=>setTimeout(r,15));
+    const first=home.shadowRoot.querySelector('flatwhite-v2-tesla-card').shadowRoot.querySelector('flatwhite-v2-tesla-card');
     expect(first.shadowRoot.querySelector('.wallbox').textContent).toContain('10.2 kW');
   });
   test('Tesla connection vocabulary participates in safe shared association', async () => {

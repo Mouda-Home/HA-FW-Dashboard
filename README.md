@@ -1,3 +1,7 @@
+> **Flat White v2** is a personal build of [Flatwhite](https://github.com/flatwhiteflow/flatwhite-ha) (MIT, by flatwhiteflow). It installs beside the original: its card is `custom:flatwhite-v2-home-card` and its file is `flat-white-v2.js`. The install steps below describe the original.
+>
+> Added options: `tvs` (a card per TV), `purifier`, `vehicle` (read only), `switches`, and `fan` / `switches` on each `climate` entry.
+
 <p align="center">
   <img src="docs/banner.webp" alt="Flatwhite: a calm, Liquid Glass dashboard for Home Assistant" width="100%" />
 </p>

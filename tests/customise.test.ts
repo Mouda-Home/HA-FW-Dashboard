@@ -55,8 +55,8 @@ describe('default overview order', () => {
   test("matches home.css's `.bento > … { order }` rules, ties broken by the order home.ts appends the cards", () => {
     const css = readFileSync(new URL('../src/home.css', import.meta.url), 'utf8');
     const selector: Record<CardKey, string> = {
-      weather: 'flatwhite-weather-card', rooms: '.rooms-card', coffee: 'flatwhite-coffee-card', media: '.media-card', lights: '.lights-section', climate: '.climate-section', tv: 'flatwhite-tv-card',
-      dishwasher: 'flatwhite-dishwasher-card', tesla: 'flatwhite-tesla-card', vacuum: 'flatwhite-vacuum-card', printer: 'flatwhite-printer-card', network: 'flatwhite-network-card', energy: 'flatwhite-energy-card', camera: 'flatwhite-camera-card',
+      weather: 'flatwhite-v2-weather-card', rooms: '.rooms-card', coffee: 'flatwhite-v2-coffee-card', media: '.media-card', lights: '.lights-section', climate: '.climate-section', tv: 'flatwhite-v2-tv-card',
+      dishwasher: 'flatwhite-v2-dishwasher-card', tesla: 'flatwhite-v2-tesla-card', vacuum: 'flatwhite-v2-vacuum-card', printer: 'flatwhite-v2-printer-card', network: 'flatwhite-v2-network-card', energy: 'flatwhite-v2-energy-card', camera: 'flatwhite-v2-camera-card',
     };
     const appended: CardKey[] = ['weather', 'rooms', 'coffee', 'media', 'lights', 'climate', 'tv', 'dishwasher', 'tesla', 'vacuum', 'printer', 'network', 'camera', 'energy'];
     const rank = (k: CardKey) => {
@@ -96,7 +96,7 @@ test('withoutHidden', () => {
   expect(withoutHidden(lights)).toEqual(lights);
 });
 
-const T = 'custom:flatwhite-home-card';
+const T = 'custom:flatwhite-v2-home-card';
 
 describe('applyEdits', () => {
   test('groups lights and restores the default without retaining an override', () => {

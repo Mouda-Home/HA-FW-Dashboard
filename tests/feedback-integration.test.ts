@@ -9,10 +9,10 @@ afterEach(() => { document.body.replaceChildren(); sessionStorage.clear(); local
 // before another test file creates its own isolated Happy DOM registry.
 const { FlatwhiteHomeCard } = await import('../src/home');
 const { FlatwhiteCameraCard } = await import('../src/camera');
-customElements.define('flatwhite-home-card', FlatwhiteHomeCard);
-customElements.define('flatwhite-camera-card', FlatwhiteCameraCard);
+customElements.define('flatwhite-v2-home-card', FlatwhiteHomeCard);
+customElements.define('flatwhite-v2-camera-card', FlatwhiteCameraCard);
 if (!customElements.get('ha-camera-stream')) customElements.define('ha-camera-stream', class extends HTMLElement {});
-const HOME = 'custom:flatwhite-home-card';
+const HOME = 'custom:flatwhite-v2-home-card';
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const entity = (entity_id: string, state: string, attributes = {}) => ({ entity_id, state, attributes });
 
@@ -46,14 +46,14 @@ function fixture(config: Record<string, unknown> = {}) {
       return [];
     },
   };
-  const card = document.createElement('flatwhite-home-card') as any;
+  const card = document.createElement('flatwhite-v2-home-card') as any;
   card.setConfig(config);
   document.body.append(card);
   card.hass = hass;
   return { card, root: card.shadowRoot as ShadowRoot, hass, calls, ws };
 }
-const camera = (root: ShadowRoot): any => root.querySelector('flatwhite-camera-card');
-const leaves = (group: any): any[] => [...group.shadowRoot.querySelectorAll('flatwhite-camera-card')];
+const camera = (root: ShadowRoot): any => root.querySelector('flatwhite-v2-camera-card');
+const leaves = (group: any): any[] => [...group.shadowRoot.querySelectorAll('flatwhite-v2-camera-card')];
 // Happy DOM has no layout. Explicitly mark leaf cameras visible while retaining production
 // tab gating, so this also proves a hidden tab cannot stream even if visibility arrives late.
 function showLeaves(group: any, hass: any) {
@@ -114,7 +114,7 @@ describe('camera feedback through the Home card', () => {
 
   test('explicit selection does not change discovery placement in another dashboard card', async () => {
     const {hass}=fixture({camera:{prefix:'porch'}});
-    const other=document.createElement('flatwhite-home-card') as any;other.setConfig({});document.body.append(other);other.hass=hass;
+    const other=document.createElement('flatwhite-v2-home-card') as any;other.setConfig({});document.body.append(other);other.hass=hass;
     await settle();const root=other.shadowRoot as ShadowRoot;
     openRoom(root,'Garden');expect(camera(root)).not.toBeNull();
     openRoom(root,'Porch');expect(camera(root)?.activeConfig.entity).toBe('camera.porch_hd_stream');
@@ -255,7 +255,7 @@ describe('effects: reduced (#10)', () => {
   });
 
   test('an unknown effects value is rejected rather than silently ignored', () => {
-    const card = document.createElement('flatwhite-home-card') as any;
+    const card = document.createElement('flatwhite-v2-home-card') as any;
     expect(() => card.setConfig({ effects: 'lite' })).toThrow('effects must be "reduced" when set');
   });
 });

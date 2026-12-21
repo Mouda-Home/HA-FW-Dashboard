@@ -111,7 +111,7 @@ export function applyEdits(card: Record<string, any>, edits: Edit[]): Record<str
 
 export type CardPath = (string | number)[];
 
-export function findCards(dashboard: any, type = 'custom:flatwhite-home-card'): CardPath[] {
+export function findCards(dashboard: any, type = 'custom:flatwhite-v2-home-card'): CardPath[] {
   const found: CardPath[] = [];
   const walk = (node: any, path: CardPath) => {
     if (Array.isArray(node)) return node.forEach((n, i) => walk(n, [...path, i]));

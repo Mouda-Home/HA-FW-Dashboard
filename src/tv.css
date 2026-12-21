@@ -88,3 +88,6 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .frame.drawn::after { content: ''; position: absolute; left: 38%; right: 38%; bottom: -12px; height: 8px; border-radius: 0 0 6px 6px; background: linear-gradient(#3a3d44, #1c1e22); }
 .frame.drawn .screen { inset: 1.2%; border-radius: 4px; }
 .photo[hidden] { display: none; }
+
+.volume-steps { display: flex; gap: 10px; flex: 1; }
+.volume-steps[hidden], .volume[hidden], .volume-label[hidden] { display: none; }

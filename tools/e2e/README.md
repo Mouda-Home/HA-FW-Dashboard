@@ -1,6 +1,6 @@
 # Chromium bundle tests
 
-This reproduces the scratchpad testing approach in the repository. It serves the **built distribution bundle**, mounts `flatwhite-home-card`, supplies fake Home Assistant registries/states, records service calls and echoes delayed acknowledgements. Playwright clicks the real rendered controls across shadow roots.
+This reproduces the scratchpad testing approach in the repository. It serves the **built distribution bundle**, mounts `flatwhite-v2-home-card`, supplies fake Home Assistant registries/states, records service calls and echoes delayed acknowledgements. Playwright clicks the real rendered controls across shadow roots.
 
 ## Run
 

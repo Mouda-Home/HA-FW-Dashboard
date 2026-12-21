@@ -117,30 +117,30 @@ h1 { font-size: 40px; font-weight: 700; letter-spacing: -.035em; line-height: 1.
 /* With a saved order (or while customising), later cards fill gaps the reordering leaves. */
 .bento[data-ordered] { grid-auto-flow: dense; }
 .bento > .lights-section, .bento > .glances, .bento > .empty-room { grid-column: 1 / -1; }
-flatwhite-coffee-card, .media-card { min-height: 380px; }
+flatwhite-v2-coffee-card, .media-card { min-height: 380px; }
 /* Overview composition: weather wide beside the rooms; listening, coffee and TV; lights; dishwasher, car, vacuum. */
-.bento > flatwhite-weather-card { order: 1; grid-column: span 8; }
+.bento > flatwhite-v2-weather-card { order: 1; grid-column: span 8; }
 .bento > .rooms-card { order: 2; }
-.bento > .media-card { order: 3; } .bento > flatwhite-coffee-card { order: 4; } .bento > flatwhite-tv-card { order: 5; }
+.bento > .media-card { order: 3; } .bento > flatwhite-v2-coffee-card { order: 4; } .bento > flatwhite-v2-tv-card { order: 5; }
 .bento > .lights-section { order: 6; }
-.bento > flatwhite-dishwasher-card { order: 7; } .bento > flatwhite-tesla-card { order: 8; } .bento > flatwhite-vacuum-card { order: 9; }
-.bento > flatwhite-camera-card { order: 10; grid-column: 1 / -1; }
-.bento > flatwhite-energy-card { order: 10; grid-column: 1 / -1; }
+.bento > flatwhite-v2-dishwasher-card { order: 7; } .bento > flatwhite-v2-tesla-card { order: 8; } .bento > flatwhite-v2-vacuum-card { order: 9; }
+.bento > flatwhite-v2-camera-card { order: 10; grid-column: 1 / -1; }
+.bento > flatwhite-v2-energy-card { order: 10; grid-column: 1 / -1; }
 .bento > .glances { order: 11; }
 /* The printer is a fourth appliance. With four, the appliance row is four across on a wide screen and
  * two-by-two otherwise (dishwasher + car, vacuum + printer), so no card is ever left alone on a row. */
-.bento > flatwhite-printer-card { order: 9; }
-.bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 6; }
-@container (min-width: 1360px) { .bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 3; } }
-.bento.room-page > flatwhite-printer-card { grid-column: span 6; }
+.bento > flatwhite-v2-printer-card { order: 9; }
+.bento:not(.room-page):has(> flatwhite-v2-printer-card) > :is(flatwhite-v2-dishwasher-card, flatwhite-v2-tesla-card, flatwhite-v2-vacuum-card, flatwhite-v2-printer-card) { grid-column: span 6; }
+@container (min-width: 1360px) { .bento:not(.room-page):has(> flatwhite-v2-printer-card) > :is(flatwhite-v2-dishwasher-card, flatwhite-v2-tesla-card, flatwhite-v2-vacuum-card, flatwhite-v2-printer-card) { grid-column: span 3; } }
+.bento.room-page > flatwhite-v2-printer-card { grid-column: span 6; }
 /* Network: beside the lights on the overview, spanning from the Lights heading to the bottom of the tiles
  * (the tiles stretch to meet it); a full-width strip when the overview drops to two columns. */
-.bento > flatwhite-network-card { order: 6; }
-.bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: span 8; display: flex; flex-direction: column; }
-.bento:not(.room-page):has(> flatwhite-network-card) > .lights-section > .lights-grid { flex: 1; grid-auto-rows: 1fr; }
+.bento > flatwhite-v2-network-card { order: 6; }
+.bento:not(.room-page):has(> flatwhite-v2-network-card) > .lights-section { grid-column: span 8; display: flex; flex-direction: column; }
+.bento:not(.room-page):has(> flatwhite-v2-network-card) > .lights-section > .lights-grid { flex: 1; grid-auto-rows: 1fr; }
 @container (max-width: 1060px) {
-  .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: 1 / -1; }
-  .bento:not(.room-page) > flatwhite-network-card { grid-column: 1 / -1; }
+  .bento:not(.room-page):has(> flatwhite-v2-network-card) > .lights-section { grid-column: 1 / -1; }
+  .bento:not(.room-page) > flatwhite-v2-network-card { grid-column: 1 / -1; }
 }
 .bento.room-page > * { grid-column: span 6; }
 .bento.room-page > .lights-section, .bento.room-page > .glances, .bento.room-page > .empty-room, .bento.room-page > :only-child { grid-column: 1 / -1; }
@@ -387,13 +387,13 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 /* ---------- Responsive (by available width, not device) ---------- */
 @container (max-width: 1060px) {
   .bento > * { grid-column: span 6; }
-  .bento > flatwhite-weather-card { grid-column: 1 / -1; }
+  .bento > flatwhite-v2-weather-card { grid-column: 1 / -1; }
   .clock { font-size: 52px; }
 }
 @container (max-width: 680px) {
   .bento.bento > *, .bento.room-page > * { grid-column: 1 / -1; }
   /* The four-appliance pairing rule above is more specific than `.bento.bento > *`; one column here too. */
-  .bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card), .bento.room-page > flatwhite-printer-card { grid-column: 1 / -1; }
+  .bento:not(.room-page):has(> flatwhite-v2-printer-card) > :is(flatwhite-v2-dishwasher-card, flatwhite-v2-tesla-card, flatwhite-v2-vacuum-card, flatwhite-v2-printer-card), .bento.room-page > flatwhite-v2-printer-card { grid-column: 1 / -1; }
   h1 { font-size: 30px; }
   .clock { display: none; }
   .page-header { flex-wrap: wrap; align-items: flex-start; }
@@ -550,3 +550,34 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 
 .card-room input[type=checkbox] { width:20px; height:20px; margin:6px; accent-color:var(--primary); }
 .card-grouping { min-height:44px; }
+
+/* ---------- Flat White v2: purifier, vehicle and switches ---------- */
+.climate-extra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; }
+.climate-extra .climate-mode { flex: 0 0 44px; height: 40px; background: var(--well); }
+.climate-extra .climate-mode.selected { background: var(--active); }
+.climate-fan { flex: 1 1 130px; min-width: 0; height: 40px; border: 0; border-radius: 999px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
+.climate-fan option { color: #12161d; background: #fff; }
+.extra-card { order: 8; }
+.extra-card .static { cursor: default; }
+.extra-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin-top: 14px; }
+.extra-reading { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: 18px; color: var(--fg); background: var(--well); min-width: 0; font: inherit; }
+.extra-value { font-size: 17px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.extra-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.text-mode { font: inherit; font-size: 13px; font-weight: 600; }
+.vehicle-line { display: flex; gap: 32px; margin-top: 14px; }
+.vehicle-line > div { display: grid; }
+.vehicle-line .extra-value { font-size: 28px; }
+.extra-gauge { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin-top: 12px; }
+.extra-gauge-fill { height: 100%; border-radius: inherit; background: var(--ok); }
+.extra-gauge-fill.low { background: var(--warn); }
+.vehicle-openings { margin-top: auto; padding-top: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.light-tile .attention { color: var(--warn); }
+.switch-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--well); }
+.switch-name { flex: 1; text-align: left; border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; }
+.purifier-card.on { --active: #0a84ff; --active-fg: #fff; --glow: rgba(10, 132, 255, .4); }
+.light-tile.purifier-card.on { background: linear-gradient(165deg, rgba(100, 180, 255, .35) 0%, rgba(100, 180, 255, .08) 58%, transparent 100%), var(--glass-strong); }
+.light-tile.purifier-card.on::after { background: radial-gradient(160px circle at 41px 41px, rgba(110, 185, 255, .6), transparent 70%); }
+/* Climate comes first, under the weather and rooms, and its tiles share the full width. */
+.bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
+.climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.extra-card .brightness { margin-top: 0; }

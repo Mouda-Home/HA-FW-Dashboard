@@ -1,9 +1,9 @@
 import {el,button,moreInfo,connected,setText,type Hass,type Entity} from './types';
 
 /** An air conditioner or heat pump (`climate.*`) and the room it is in. */
-export interface Climate {entity:string;name:string;room:string;icon?:string;}
+export interface Climate {entity:string;name:string;room:string;icon?:string;/** v2: a `select.*` with the fan speeds. */fan?:string;/** v2: extra on / off switches, such as swing. */switches?:{entity:string;name:string;icon?:string}[];}
 /** The modes a tile offers, when the device supports them. `auto` also matches Home Assistant's `heat_cool`. */
-const MODES:[string,string,string][]=[['heat','Heat','mdi:fire'],['cool','Cool','mdi:snowflake'],['auto','Auto','mdi:thermostat-auto']];
+const MODES:[string,string,string][]=[['heat','Heat','mdi:fire'],['cool','Cool','mdi:snowflake'],['auto','Auto','mdi:thermostat-auto'],['dry','Dry','mdi:water-percent'],['fan_only','Fan only','mdi:fan']];
 const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
 const num=(v:unknown)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):undefined;
 
@@ -14,7 +14,7 @@ export function tileMode(state?:string){return state==='heat_cool'?'auto':state;
 /** One decimal at most, in the device's unit: 21.5°, 22°. */
 export function degrees(v:number|undefined){return v===undefined?'—':`${Math.round(v*10)/10}°`;}
 /** The next target: one step up or down, kept inside the device's range. */
-export function stepTarget(e:Entity|undefined,current:number,dir:1|-1){const configuredStep=num(e?.attributes.target_temp_step);const step=configuredStep&&configuredStep>0?configuredStep:0.5;const min=num(e?.attributes.min_temp)??7,max=num(e?.attributes.max_temp)??35;return Math.min(max,Math.max(min,Math.round((current+dir*step)/step)*step));}
+export function stepTarget(e:Entity|undefined,current:number,dir:1|-1){const configuredStep=num(e?.attributes.target_temp_step);/* With no step reported, whole degrees on a Fahrenheit range, as Home Assistant itself does. */const step=configuredStep&&configuredStep>0?configuredStep:(num(e?.attributes.max_temp)??0)>50?1:0.5;const min=num(e?.attributes.min_temp)??7,max=num(e?.attributes.max_temp)??35;return Math.min(max,Math.max(min,Math.round((current+dir*step)/step)*step));}
 /** What it is doing, in words: "Heating to 22°", "Cooling", "Off". */
 export function climateStatus(e:Entity|undefined){if(!valid(e?.state))return 'Unavailable';if(e!.state==='off')return 'Off';const action=e!.attributes.hvac_action as string|undefined;const target=num(e!.attributes.temperature);const verb=action==='heating'?'Heating':action==='cooling'?'Cooling':action==='idle'?'Idle':action==='drying'?'Drying':action==='fan'?'Fan':({heat:'Heat',cool:'Cool',auto:'Auto',heat_cool:'Auto',dry:'Dry',fan_only:'Fan'} as Record<string,string>)[e!.state]||e!.state;return target!==undefined&&action!=='idle'?`${verb} to ${degrees(target)}`:verb;}
 
@@ -156,14 +156,18 @@ interface Tile {
   now: HTMLElement;
   modes: {mode: string; button: HTMLButtonElement}[];
   targets: Stepper[];
+  fan?: {id: string; select: HTMLSelectElement; key: string};
+  switches: {id: string; button: HTMLButtonElement}[];
 }
 
 export class ClimateSection {
   readonly element = el('section', 'climate-section');
   private tiles: Tile[] = [];
 
+  private hass?: Hass;
+
   constructor(list: Climate[], private controls: ClimateControls, opts: {
-    title: string; roomName: (id: string) => string | undefined; hidden: Set<string>;
+    run?: (key: string, domain: string, service: string, data: Record<string, unknown>) => void; title: string; roomName: (id: string) => string | undefined; hidden: Set<string>;
   }) {
     const heading = el('div', 'section-heading');
     heading.append(el('h2', '', opts.title));
@@ -201,8 +205,26 @@ export class ClimateSection {
       card.append(top, label);
       if (room) card.append(el('div', 'climate-room', room));
       card.append(now, modes, ...targets.map(target => target.element));
+      const extra = el('div', 'climate-extra');
+      let fan: Tile['fan'];
+      if (config.fan) {
+        const id = config.fan;
+        const select = el('select', 'climate-fan');
+        select.setAttribute('aria-label', `${name} fan speed`);
+        select.addEventListener('change', () => opts.run?.(id, id.split('.')[0], 'select_option', {entity_id: id, option: select.value}));
+        extra.append(select);
+        fan = {id, select, key: ''};
+      }
+      const switches = (config.switches || []).map(item => {
+        const id = item.entity;
+        const control = button(item.name, item.icon || 'mdi:arrow-oscillating', () =>
+          opts.run?.(id, id.split('.')[0], this.hass?.states[id]?.state === 'on' ? 'turn_off' : 'turn_on', {entity_id: id}), 'climate-mode');
+        extra.append(control);
+        return {id, button: control};
+      });
+      if (extra.childElementCount) card.append(extra);
       grid.append(card);
-      this.tiles.push({config, element: card, toggle, state, now, modes: modeButtons, targets});
+      this.tiles.push({config, element: card, toggle, state, now, modes: modeButtons, targets, fan, switches});
     }
   }
 
@@ -220,7 +242,31 @@ export class ClimateSection {
   }
 
   set data(hass: Hass) {
+    this.hass = hass;
     for (const tile of this.tiles) {
+      if (tile.fan) {
+        const {id, select} = tile.fan;
+        const source = hass.states[id];
+        const options: string[] = source?.attributes.options || [];
+        const key = options.join('|');
+        if (key !== tile.fan.key) {
+          tile.fan.key = key;
+          select.replaceChildren(...options.map(option => {
+            const node = document.createElement('option');
+            node.value = option;
+            node.textContent = `Fan: ${option.replace(/_/g, ' ')}`;
+            return node;
+          }));
+        }
+        if (source && select.value !== source.state) select.value = source.state;
+        select.disabled = !connected(hass) || !valid(source?.state);
+      }
+      for (const item of tile.switches) {
+        const current = hass.states[item.id]?.state;
+        item.button.classList.toggle('selected', current === 'on');
+        item.button.setAttribute('aria-pressed', String(current === 'on'));
+        item.button.disabled = !connected(hass) || !valid(current);
+      }
       const entity = hass.states[tile.config.entity];
       const online = connected(hass) && valid(entity?.state);
       const on = online && entity?.state !== 'off';

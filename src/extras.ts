@@ -1,0 +1,95 @@
+import {el,icon,button,moreInfo,connected,setText,setAttr,syncRange,type Hass,type Entity} from './types';
+
+/**
+ * Flat White v2 additions: devices stock Flatwhite has no card for.
+ * An air purifier (`fan.*`), a read-only vehicle, and plain switches such as an outdoor plug.
+ */
+export interface Reading {entity:string;name:string;icon?:string;digits?:number;}
+export interface PurifierConfig {entity:string;name:string;room?:string;readings?:Reading[];switches?:SwitchConfig[];}
+/** Status only by design: nothing in this card can lock, unlock, start or sound the car. */
+export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Reading[];/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;}
+export interface SwitchConfig {entity:string;name:string;room?:string;icon?:string;}
+
+const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
+const words=(s:string)=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+export function readingText(e:Entity|undefined,digits=0,locale?:string){
+  if(!valid(e?.state))return '—';
+  const n=Number(e!.state);if(e!.state.trim()===''||!Number.isFinite(n))return words(e!.state);
+  const unit=String(e!.attributes.unit_of_measurement||'');
+  return n.toLocaleString(locale,{maximumFractionDigits:digits})+(unit?(unit==='%'||unit.startsWith('°')?unit:` ${unit}`):'');
+}
+export function openingsText(hass:Hass,list:Reading[],closed='Everything closed'){
+  const known=list.filter(o=>valid(hass.states[o.entity]?.state));if(!known.length)return {text:'No door data',open:false};
+  const open=known.filter(o=>['on','open'].includes(hass.states[o.entity].state));
+  if(open.length)return {text:`${open.map(o=>o.name).join(', ')} open`,open:true};
+  return {text:known.length===list.length?closed:`${known.length} of ${list.length} closed, rest unknown`,open:false};
+}
+
+export interface ExtraSection {readonly element:HTMLElement;data:Hass;}
+type Run=(key:string,domain:string,service:string,data:Record<string,unknown>)=>void;
+
+function readings(list:Reading[],host:HTMLElement,tappable:boolean){
+  const grid=el('div','extra-readings');
+  const items=list.map(r=>{const box=el(tappable?'button':'div','extra-reading') as HTMLElement;if(tappable){(box as HTMLButtonElement).type='button';box.addEventListener('click',()=>moreInfo(host,r.entity));}const value=el('span','extra-value');box.append(value,el('span','extra-label',r.name));grid.append(box);return {r,value};});
+  return {grid,update:(hass:Hass)=>{for(const i of items)setText(i.value,readingText(hass.states[i.r.entity],i.r.digits,hass.locale?.language));}};
+}
+
+export class PurifierSection implements ExtraSection {
+  readonly element=el('article','light-tile extra-card purifier-card');
+  private state=el('div','device-state');private toggle:HTMLButtonElement;private range=el('input');private modes=el('div','climate-modes');private osc:HTMLButtonElement;private values;private modeKey='';private chips:{id:string;b:HTMLButtonElement}[]=[];private hass?:Hass;
+  constructor(private c:PurifierConfig,private run:Run){
+    const id=c.entity;this.toggle=button(`Turn ${c.name} on`,'mdi:air-purifier',()=>run(id,'fan',this.hass?.states[id]?.state==='on'?'turn_off':'turn_on',{entity_id:id}),'power-toggle');
+    const top=el('div','tile-top');top.append(this.toggle,this.state);const label=el('button','device-name',c.name);label.addEventListener('click',()=>moreInfo(this.element,id));
+    this.values=readings(c.readings||[],this.element,true);
+    const track=el('div','brightness');this.range.type='range';this.range.min='0';this.range.max='100';setAttr(this.range,'aria-label',`${c.name} fan speed`);
+    /* Sent on release: run() drops calls while one is pending, so a stream of drag values could lose the last one. */
+    this.range.addEventListener('input',()=>setText(this.state,`${this.range.value}%`));this.range.addEventListener('change',()=>run(id,'fan','set_percentage',{entity_id:id,percentage:Number(this.range.value)}));track.append(this.range);
+    this.osc=button('Oscillate','mdi:arrow-oscillating',()=>run(id,'fan','oscillate',{entity_id:id,oscillating:!this.hass?.states[id]?.attributes.oscillating}),'climate-mode');
+    this.chips=(c.switches||[]).map(s=>({id:s.entity,b:button(s.name,s.icon||'mdi:power',()=>run(s.entity,s.entity.split('.')[0],this.hass?.states[s.entity]?.state==='on'?'turn_off':'turn_on',{entity_id:s.entity}),'climate-mode')}));this.modes.setAttribute('role','group');setAttr(this.modes,'aria-label',`${c.name} mode`);
+    this.element.append(top,label,this.values.grid,this.modes,track);
+  }
+  set data(hass:Hass){
+    this.hass=hass;const e=hass.states[this.c.entity];const online=connected(hass)&&valid(e?.state);const on=online&&e!.state==='on';const pct=Number(e?.attributes.percentage||0);const features=Number(e?.attributes.supported_features||0);
+    this.element.classList.toggle('on',on);this.toggle.disabled=!online;this.toggle.setAttribute('aria-pressed',String(on));setAttr(this.toggle,'aria-label',`Turn ${this.c.name} ${on?'off':'on'}`);
+    const preset=e?.attributes.preset_mode as string|undefined;
+    if(!this.range.matches(':active')){this.range.value=String(on?pct:0);setText(this.state,!online?'Unavailable':on?[preset&&words(preset),`${pct}%`].filter(Boolean).join(' · '):'Off');}
+    this.range.step=String(e?.attributes.percentage_step||1);this.range.disabled=!on;this.range.parentElement!.hidden=!(features&1);syncRange(this.range);
+    const presets:string[]=Array.isArray(e?.attributes.preset_modes)?e!.attributes.preset_modes:[];const key=presets.join('|');
+    if(key!==this.modeKey||!this.modes.childElementCount){this.modeKey=key;this.modes.replaceChildren(...presets.map(p=>{const b=el('button','climate-mode text-mode',words(p));b.type='button';b.dataset.preset=p;b.addEventListener('click',()=>this.run(this.c.entity,'fan','set_preset_mode',{entity_id:this.c.entity,preset_mode:p}));return b;}),this.osc,...this.chips.map(x=>x.b));}
+    for(const x of this.chips){const s=hass.states[x.id]?.state;x.b.classList.toggle('selected',s==='on');x.b.setAttribute('aria-pressed',String(s==='on'));x.b.disabled=!connected(hass)||!valid(s);}
+    for(const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-preset]')){const s=on&&b.dataset.preset===preset;b.classList.toggle('selected',s);b.setAttribute('aria-pressed',String(s));b.disabled=!online;}
+    this.osc.hidden=!(features&2);this.osc.disabled=!on;const swinging=on&&!!e?.attributes.oscillating;this.osc.classList.toggle('selected',swinging);this.osc.setAttribute('aria-pressed',String(swinging));
+    this.modes.hidden=!presets.length&&this.osc.hidden&&!this.chips.length;this.values.update(hass);
+  }
+}
+
+export class VehicleSection implements ExtraSection {
+  readonly element=el('article','light-tile extra-card vehicle-card');
+  private lock=el('div','device-state');private fuel=el('div','extra-gauge-fill');private fuelText=el('span','extra-value');private rangeText=el('span','extra-value');private openings=el('div','vehicle-openings');private updated=el('div','extra-label');private values;private badge=el('span','power-toggle static');
+  constructor(private c:VehicleConfig){
+    this.badge.append(icon('mdi:car'));const top=el('div','tile-top');top.append(this.badge,this.lock);
+    const gauge=el('div','extra-gauge');gauge.append(this.fuel);const line=el('div','vehicle-line');const a=el('div'),b=el('div');a.append(this.fuelText,el('span','extra-label','Fuel'));b.append(this.rangeText,el('span','extra-label','Range'));if(c.fuel)line.append(a);if(c.range)line.append(b);
+    this.values=readings(c.readings||[],this.element,false);
+    this.element.append(top,el('div','device-name',c.name),line);if(c.fuel)this.element.append(gauge);this.element.append(this.values.grid,this.openings,this.updated);
+  }
+  set data(hass:Hass){
+    const lang=hass.locale?.language;const fuel=this.c.fuel?hass.states[this.c.fuel]:undefined;setText(this.fuelText,readingText(fuel,0,lang));setText(this.rangeText,readingText(this.c.range?hass.states[this.c.range]:undefined,0,lang));
+    const pct=valid(fuel?.state)?Math.max(0,Math.min(100,Number(fuel!.state)||0)):0;this.fuel.style.width=`${pct}%`;this.fuel.classList.toggle('low',valid(fuel?.state)&&pct<=15);
+    const l=this.c.lock?hass.states[this.c.lock]:undefined;setText(this.lock,valid(l?.state)?words(l!.state):this.c.lock?'Lock unknown':'');this.lock.classList.toggle('attention',l?.state==='unlocked');
+    const when=new Date((this.c.updated&&hass.states[this.c.updated]?.state)||'');this.updated.hidden=Number.isNaN(when.getTime());if(!this.updated.hidden)setText(this.updated,`Updated ${when.toLocaleString(lang,{weekday:'short',hour:'numeric',minute:'2-digit'})}`);
+    this.values.update(hass);this.openings.hidden=!this.c.openings?.length;if(this.c.openings?.length){const o=openingsText(hass,this.c.openings,this.c.closed_text);setText(this.openings,o.text);this.openings.classList.toggle('attention',o.open);}
+  }
+}
+
+export class SwitchesSection implements ExtraSection {
+  readonly element=el('article','light-tile extra-card switches-card');
+  private rows;private hass?:Hass;private state=el('div','device-state');private badge=el('span','power-toggle static');
+  constructor(title:string,glyph:string,list:SwitchConfig[],run:Run){
+    this.badge.append(icon(glyph));const top=el('div','tile-top');top.append(this.badge,this.state);this.element.append(top,el('div','device-name',title));
+    this.rows=list.map(c=>{const row=el('div','switch-row');const name=el('button','switch-name',c.name);name.type='button';name.addEventListener('click',()=>moreInfo(this.element,c.entity));const text=el('span','extra-label');const b=button(`Turn ${c.name} on`,c.icon||'mdi:power',()=>run(c.entity,c.entity.split('.')[0],this.hass?.states[c.entity]?.state==='on'?'turn_off':'turn_on',{entity_id:c.entity}),'room-toggle');row.append(name,text,b);this.element.append(row);return {c,row,text,b};});
+  }
+  set data(hass:Hass){
+    this.hass=hass;let on=0;for(const {c,text,b} of this.rows){const s=hass.states[c.entity]?.state;const lit=s==='on';if(lit)on++;setText(text,valid(s)?(lit?'On':'Off'):'Unavailable');b.classList.toggle('on',lit);b.disabled=!connected(hass)||!valid(s);b.setAttribute('aria-pressed',String(lit));setAttr(b,'aria-label',`Turn ${c.name} ${lit?'off':'on'}`);}
+    setText(this.state,on?`${on} on`:'All off');this.element.classList.toggle('on',on>0);
+  }
+}

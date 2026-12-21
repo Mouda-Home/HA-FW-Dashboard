@@ -6,7 +6,7 @@ import { dropIndex, dropTarget, moveItem, pressIntent, type Rect } from '../src/
 import type { CustomiseView } from '../src/customise-mode';
 import type { Hass } from '../src/types';
 
-const HOME = 'custom:flatwhite-home-card';
+const HOME = 'custom:flatwhite-v2-home-card';
 const card = { type: HOME, discover: true, customise: { rooms: { hidden: ['garage'] } } };
 const dashboard = (...cards: any[]) => ({ title: 'Home', views: [{ title: 'Main', cards: [{ type: 'markdown', content: 'hi' }, ...cards] }, { title: 'Other', cards: [] }] });
 const edits: Edit[] = [{ kind: 'roomOrder', order: ['kitchen', 'living'] }, { kind: 'hide', list: 'overview', id: 'tv', hidden: true }];

@@ -6,7 +6,7 @@ if (params.has('nolens')) {
 customElements.define('ha-card', class extends HTMLElement {});
 const {HarnessIcon}=await import('./icons.js');
 customElements.define('ha-icon', HarnessIcon);
-await import(params.get('bundle') || '/dist/flatwhite-home.js');
+await import(params.get('bundle') || '/dist/flat-white-v2.js');
 const states = {}, entities = {}, devices = {};
 const areas = Object.fromEntries(['living', 'kitchen', 'garage'].map((id, i) => [id, { area_id: id, name: ['Living room', 'Kitchen', 'Garage'][i] }]));
 function add(id, state, attributes = {}, registry = {}) {
@@ -88,7 +88,7 @@ const statisticRequests = [];
 let rejectStats = false;
 const calls = [];
 let rejectNext = false;
-const card = document.createElement('flatwhite-home-card');
+const card = document.createElement('flatwhite-v2-home-card');
 const config = params.get('extra') === '1' ? { lights_grouping: 'room' } : {};
 if (params.has('energy')) config.energy = {flow:{solar:'sensor.solar_power',battery:'sensor.battery_power',charger:'sensor.wallbox_power'}};
 if (params.has('device')) config.car = { device: params.get('device') };

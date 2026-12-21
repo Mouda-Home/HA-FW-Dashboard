@@ -9,7 +9,7 @@ import { serve } from './server.mjs';
 const output = resolve(process.env.E2E_OUTPUT || 'artifacts/e2e');
 await mkdir(output, { recursive: true });
 for (const name of await readdir(output)) if (/^failure-\d+-\d+\.png$/.test(name)) await unlink(resolve(output, name));
-const bundle = process.env.E2E_BUNDLE || '/dist/flatwhite-home.js';
+const bundle = process.env.E2E_BUNDLE || '/dist/flat-white-v2.js';
 const bundleQuery = `&bundle=${encodeURIComponent(bundle)}`;
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const bundleSha256 = createHash('sha256').update(await readFile(resolve('.' + bundle))).digest('hex');
@@ -29,7 +29,7 @@ async function callLog(page) { return page.evaluate(() => harness.calls); }
 async function clear(page) { await page.evaluate(() => harness.clearCalls()); }
 async function configure(page, config) { await page.evaluate(config => harness.configure(config), config); }
 async function screenshot(locator, name) {
-  const dock=locator.page().locator('flatwhite-home-card').locator('.dock');
+  const dock=locator.page().locator('flatwhite-v2-home-card').locator('.dock');
   await dock.evaluate(e=>e.style.visibility='hidden');
   try { await locator.screenshot({path:`${output}/${name}.png`,animations:'disabled'}); }
   finally { await dock.evaluate(e=>e.style.removeProperty('visibility')); }
@@ -50,7 +50,7 @@ async function climateScenario(name, options) {
     const page = await context.newPage();
     await page.goto(server.url + '/?climate=1&nolens=1' + bundleQuery);
     await page.waitForFunction(() => window.harness?.ready);
-    const home = page.locator('flatwhite-home-card');
+    const home = page.locator('flatwhite-v2-home-card');
     const ac = home.locator('[data-entity="climate.living_ac"]');
     const pump = home.locator('[data-entity="climate.kitchen_pump"]');
     await reveal(page, pump);
@@ -110,10 +110,10 @@ async function functional(name, options) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`${server.url}/?extra=1&device=car2&churn=20${bundleQuery}`);
   await page.waitForFunction(() => window.harness?.ready);
-  const home = page.locator('flatwhite-home-card');
-  const fleet = home.locator('flatwhite-tesla-card').first();
-  const car = home.locator('flatwhite-tesla-card[role="tabpanel"]:visible');
-  const camera = home.locator('flatwhite-camera-card');
+  const home = page.locator('flatwhite-v2-home-card');
+  const fleet = home.locator('flatwhite-v2-tesla-card').first();
+  const car = home.locator('flatwhite-v2-tesla-card[role="tabpanel"]:visible');
+  const camera = home.locator('flatwhite-v2-camera-card');
   await text(car.locator('h2'), 'Family car');
   await text(car.locator('.level'), '72');
   assert.equal(await car.locator('.car img').getAttribute('data-photo'), '/local/stellantis_vehicles/vr4.png');
@@ -247,7 +247,7 @@ async function energyScenario(name, options) {
   const page = await context.newPage();
   const errors = []; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${server.url}/?energy=1&churn=20${name.includes('dark')?'&dark':''}${bundleQuery}`);
-  const home=page.locator('flatwhite-home-card'),energy=home.locator('flatwhite-energy-card');
+  const home=page.locator('flatwhite-v2-home-card'),energy=home.locator('flatwhite-v2-energy-card');
   await energy.waitFor(); await reveal(page,energy);
   await text(energy.locator('.flow-home .flow-value'),'500 W');
   assert.equal(await energy.locator('.controls').evaluate(e=>{const box=e.getBoundingClientRect();return [...e.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1;});}),true,'All period controls fit inside the card');
@@ -339,10 +339,10 @@ async function feedbackScenario(name, options) {
   const page=await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
   await page.goto(`${server.url}/?extra=1&multiCamera=1&energy=1&today=1${bundleQuery}`);
-  const home=page.locator('flatwhite-home-card'),group=home.locator('flatwhite-camera-card').first();
+  const home=page.locator('flatwhite-v2-home-card'),group=home.locator('flatwhite-v2-camera-card').first();
   await reveal(page,group);
-  const garden=group.locator('flatwhite-camera-card[data-camera-entity="camera.garden_hd_stream"]');
-  const driveway=group.locator('flatwhite-camera-card[data-camera-entity="camera.driveway_hd_stream"]');
+  const garden=group.locator('flatwhite-v2-camera-card[data-camera-entity="camera.garden_hd_stream"]');
+  const driveway=group.locator('flatwhite-v2-camera-card[data-camera-entity="camera.driveway_hd_stream"]');
   await count(group.getByRole('tab'),2);
   await garden.locator('.snapshot').waitFor({state:'visible'});
   await count(driveway.locator('.snapshot'),0);
@@ -371,22 +371,22 @@ async function feedbackScenario(name, options) {
   await screenshot(group,`${name}-camera-grid`);
   await home.locator('.nav-item').filter({hasText:'Living room'}).click();
   await text(group.locator('h2'),'Garden camera');
-  await count(home.locator('flatwhite-camera-card'),1);
+  await count(home.locator('flatwhite-v2-camera-card'),1);
   await home.locator('.nav-item').filter({hasText:'Garage'}).click();
   await text(group.locator('h2'),'Driveway camera');
-  await count(home.locator('flatwhite-camera-card'),1);
+  await count(home.locator('flatwhite-v2-camera-card'),1);
   await reveal(page,group);await clear(page);
   await group.getByRole('button',{name:'Pan left',exact:true}).click();
   assert.equal((await callLog(page)).at(-1).data.entity_id,'button.driveway_move_left','Room page targets only its camera');
   await page.evaluate(()=>harness.reassignArea('camera.driveway_hd_stream','kitchen'));
-  await count(home.locator('flatwhite-camera-card'),0);
+  await count(home.locator('flatwhite-v2-camera-card'),0);
   await home.locator('.nav-item').filter({hasText:'Kitchen'}).click();
   await text(group.locator('h2'),'Driveway camera');
   await page.evaluate(()=>harness.reassignArea('camera.driveway_hd_stream',undefined));
-  await count(home.locator('flatwhite-camera-card'),0);
+  await count(home.locator('flatwhite-v2-camera-card'),0);
   await home.locator('.nav-item').filter({hasText:'Overview'}).click();
   await count(group.locator('h2'),2);
-  const energy=home.locator('flatwhite-energy-card');
+  const energy=home.locator('flatwhite-v2-energy-card');
   await reveal(page,energy);
   await text(energy.locator('.when'),'Today so far');
   await energy.getByRole('button',{name:'Earlier',exact:true}).click();
@@ -402,8 +402,8 @@ async function wallboxScenario(name,options){
   const context=await browser.newContext({...options,timezoneId:'Europe/Dublin',locale:'en-IE'}),page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${server.url}/?extra=1&energy=1&wallbox=1&device=car1&churn=20${bundleQuery}`);
-  const home=page.locator('flatwhite-home-card'),fleet=home.locator('flatwhite-tesla-card').first();
-  const panels=fleet.locator('flatwhite-tesla-card[role=tabpanel]'),first=panels.nth(0),second=panels.nth(1);
+  const home=page.locator('flatwhite-v2-home-card'),fleet=home.locator('flatwhite-v2-tesla-card').first();
+  const panels=fleet.locator('flatwhite-v2-tesla-card[role=tabpanel]'),first=panels.nth(0),second=panels.nth(1);
   await text(first.locator('.wallbox'),'Charging · 10.2 kW (wallbox)');
   await text(first.locator('.status'),'Last update 15h ago');await text(first.locator('.charge'),'Last reported charging');
   assert.equal(await first.locator('.level').textContent(),'47');
@@ -436,7 +436,7 @@ async function privacyOnLoad() {
   const context = await browser.newContext({ ...devices['Pixel 10 Pro'] });
   const page = await context.newPage();
   await page.goto(`${server.url}/?extra=1&privacy=1&device=car2${bundleQuery}`);
-  const camera = page.locator('flatwhite-camera-card');
+  const camera = page.locator('flatwhite-v2-camera-card');
   await reveal(page, camera);
   await text(camera.locator('.status'), 'Privacy mode on');
   assert.equal(await camera.locator('.snapshot').count(), 0);
@@ -453,7 +453,7 @@ async function performance(churn, nolens) {
   await cdp.send('Performance.enable');
   await page.goto(`${server.url}/?extra=1&device=car2&carOrder=selected-first&churn=${churn}${process.argv.includes('--energy-perf')?'&energy=1':''}${nolens ? '&nolens' : ''}${bundleQuery}`);
   await page.waitForFunction(() => window.harness?.ready);
-  if(process.argv.includes('--energy-perf'))await reveal(page,page.locator('flatwhite-energy-card'));
+  if(process.argv.includes('--energy-perf'))await reveal(page,page.locator('flatwhite-v2-energy-card'));
   await page.waitForTimeout(500);
   const lensCount = await page.locator('.lensed').count();
   assert(nolens ? lensCount === 0 : lensCount > 0, `Refraction variant mismatch: ${lensCount}`);
