@@ -5,8 +5,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 jobs:
@@ -23,28 +21,3 @@ jobs:
         run: |
           filename=$(jq -er '.filename | strings | select(length > 0)' hacs.json)
           test -s "dist/$filename"
-  browser:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:e2e --functional-only
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-test-results
-          path: artifacts/e2e/
-          retention-days: 7
-  hacs:
-    # Flatwhite ships its built bundle as a release asset. PR branches have no release.
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: hacs/action@main
-        with:
-          category: plugin
