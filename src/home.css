@@ -581,3 +581,31 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
 .climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .extra-card .brightness { margin-top: 0; }
+.extra-readings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vehicle-openings { margin-top: 0; }
+.brightness[hidden] { display: none; }
+.media-display { padding-top: 16px; }
+/* The two-column page (a tablet, or a desktop beside Home Assistant's sidebar): weather, rooms, climate, lights and
+ * plugs take the full width, so the remaining cards pair up and no row is left half empty. */
+@container (max-width: 1060px) {
+  .bento:not(.room-page) > .rooms-card, .bento:not(.room-page) > .switches-card { grid-column: 1 / -1; }
+  .rooms-list { overflow: visible; }
+  .lights-section .lights-grid { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); }
+}
+@container (min-width: 681px) and (max-width: 1060px) {
+  .bento:not(.room-page):not([data-ordered]) > flatwhite-v2-network-card { grid-column: span 6; order: 5; }
+  .rooms-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .bento:not(.room-page) > .switches-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  .bento:not(.room-page) > .switches-card > :is(.tile-top, .device-name) { grid-column: 1 / -1; }
+}
+/* Every room shows, whatever stands beside the card. */
+.bento > .rooms-card { height: auto; min-height: 0; }
+@container (max-width: 680px) { .bento.bento:not(.room-page) > * { grid-column: 1 / -1; } }
+.bento.room-page > :last-child:nth-child(odd):not(.climate-section, .lights-section) { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  /* Static left the rail's rim and sheen anchored to the whole page, as a large faint outline. */
+  .rail { position: relative; top: auto; }
+  .dock { gap: 2px; }
+  .nav-item { padding: 0 7px; font-size: 13px; }
+  .nav-item .room-count { display: none; }
+}

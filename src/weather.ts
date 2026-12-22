@@ -10,6 +10,14 @@ import glass from './glass.css' with { type: 'text' };
  */
 export interface WeatherConfig { type?: string; entity: string; name?: string; }
 
+/** v2: the amount in the weather entity's own unit; '' when there is too little to mention. */
+export function rainAmount(amount: number | undefined, unit: string | undefined, withUnit: boolean): string {
+  const inches = unit === 'in';
+  const value = Number(amount ?? 0);
+  if (value < (inches ? 0.01 : withUnit ? 0.5 : 0.2)) return '';
+  const text = inches ? value.toFixed(2) : withUnit ? String(Math.round(value)) : value.toFixed(1);
+  return withUnit ? `${text} ${unit || 'mm'}` : text;
+}
 interface Forecast { datetime: string; condition?: string; temperature?: number; templow?: number; precipitation?: number; wind_speed?: number; }
 
 const LOOK: Record<string, [string, string, string]> = {
@@ -215,7 +223,7 @@ export class FlatwhiteWeatherCard extends HTMLElement {
         const cell = el('div', 'hour');
         const l = this.look(h.condition, when);
         const g = el('span', 'hglyph'); g.style.setProperty('--tint', l.tint); g.append(icon(l.glyph));
-        const rain = (h.precipitation ?? 0) >= 0.2 ? el('span', 'rain', `${(h.precipitation ?? 0).toFixed(1)}`) : el('span', 'rain', '');
+        const rain = el('span', 'rain', rainAmount(h.precipitation, this.data?.states[this.config.entity]?.attributes.precipitation_unit, false));
         cell.append(el('span', 'htime', i === 0 ? 'Now' : hourFmt.format(when)), g, rain, el('span', 'htemp', `${Math.round(h.temperature ?? 0)}°`));
         return cell;
       });
@@ -248,7 +256,7 @@ export class FlatwhiteWeatherCard extends HTMLElement {
       if (i === 0 && Number.isFinite(current)) {
         bar.append(el('span', 'dot'));
       }
-      const rain = (d.precipitation ?? 0) >= 0.5 ? `${Math.round(d.precipitation ?? 0)} mm` : '';
+      const rain = rainAmount(d.precipitation, this.data?.states[this.config.entity]?.attributes.precipitation_unit, true);
       row.append(el('span', 'dname', i === 0 ? 'Today' : dayFmt.format(new Date(d.datetime))), g, el('span', 'drain', rain), el('span', 'dlow', `${Math.round(low)}°`), bar, el('span', 'dhigh', `${Math.round(high)}°`));
       return row;
     }));

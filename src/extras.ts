@@ -53,7 +53,7 @@ export class PurifierSection implements ExtraSection {
     this.element.classList.toggle('on',on);this.toggle.disabled=!online;this.toggle.setAttribute('aria-pressed',String(on));setAttr(this.toggle,'aria-label',`Turn ${this.c.name} ${on?'off':'on'}`);
     const preset=e?.attributes.preset_mode as string|undefined;
     if(!this.range.matches(':active')){this.range.value=String(on?pct:0);setText(this.state,!online?'Unavailable':on?[preset&&words(preset),`${pct}%`].filter(Boolean).join(' · '):'Off');}
-    this.range.step=String(e?.attributes.percentage_step||1);this.range.disabled=!on;this.range.parentElement!.hidden=!(features&1);syncRange(this.range);
+    this.range.step=String(e?.attributes.percentage_step||1);this.range.disabled=!on;this.range.parentElement!.hidden=!(features&1)||!on;syncRange(this.range);
     const presets:string[]=Array.isArray(e?.attributes.preset_modes)?e!.attributes.preset_modes:[];const key=presets.join('|');
     if(key!==this.modeKey||!this.modes.childElementCount){this.modeKey=key;this.modes.replaceChildren(...presets.map(p=>{const b=el('button','climate-mode text-mode',words(p));b.type='button';b.dataset.preset=p;b.addEventListener('click',()=>this.run(this.c.entity,'fan','set_preset_mode',{entity_id:this.c.entity,preset_mode:p}));return b;}),this.osc,...this.chips.map(x=>x.b));}
     for(const x of this.chips){const s=hass.states[x.id]?.state;x.b.classList.toggle('selected',s==='on');x.b.setAttribute('aria-pressed',String(s==='on'));x.b.disabled=!connected(hass)||!valid(s);}
