@@ -232,7 +232,7 @@ exclude:                        # entities or areas to leave out of what it find
   - garage
 # discover: false               # turn finding things off and use only what's written here
 # effects: reduced              # matte panels: no backdrop blur, lens, moving light or soft shadows, for weak-GPU tablets
-name: Alex                      # greeting; defaults to your HA user's first name
+name: Alex                      # adds a name to the greeting; left out, it is just "Good evening."
 weather: weather.forecast_home
 coffee:
   entity: switch.my_linea_micra   # the machine's main switch

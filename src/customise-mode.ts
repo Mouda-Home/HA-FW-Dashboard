@@ -127,7 +127,7 @@ export interface CustomiseView {
  */
 export function customiseChrome(page: HTMLElement, main: HTMLElement, view: CustomiseView) {
   page.dataset.customising = '';
-  page.querySelector('.rail')?.setAttribute(CHROME_ATTR, '');
+  page.querySelector('.settings')?.setAttribute(CHROME_ATTR, '');
   freezeDevices(page);
   blockDeviceTaps(page);
   main.prepend(customiseBar(view));

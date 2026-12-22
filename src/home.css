@@ -13,9 +13,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   isolation: isolate;
   min-height: calc(100dvh - 56px);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
-  padding: 28px 32px 28px 22px;
+  padding: 28px 32px;
   color: var(--fg);
   --ha-card-border-width: 0;
 }
@@ -40,7 +40,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dark .scrim { background: linear-gradient(180deg, rgba(14, 9, 6, .5) 0%, rgba(14, 9, 6, .28) 40%, rgba(14, 9, 6, .38) 100%); }
 
 /* ---------- Shared glass for shell elements (same recipe as glass.css) ---------- */
-.rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact {
+.dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact {
   position: relative;
   isolation: isolate;
   background: var(--glass);
@@ -56,28 +56,26 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     calc(var(--sx, 0) * 16px) calc(var(--sy, 1) * 16px + 12px) 26px -10px var(--contact),
     calc(var(--sx, 0) * 34px) calc(var(--sy, 1) * 34px + 30px) 70px -20px var(--drop);
 }
-.rail::before, .dock::before, .media-card::before, .rooms-card::before, .light-tile::before, .glance::before, .empty-room::before, .weather-compact::before {
+.dock::before, .media-card::before, .rooms-card::before, .light-tile::before, .glance::before, .empty-room::before, .weather-compact::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px; pointer-events: none; z-index: 3;
   background: conic-gradient(from calc(var(--ang, 315deg) - 90deg),
     var(--rim-low) 0deg, var(--rim) 62deg, var(--rim) 118deg, var(--rim-low) 175deg,
     transparent 215deg, var(--rim-low) 290deg, var(--rim-soft) 330deg, var(--rim-low) 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
-.rail::after, .dock::after, .media-card::after, .rooms-card::after, .light-tile::after, .glance::after, .empty-room::after, .weather-compact::after {
+.dock::after, .media-card::after, .rooms-card::after, .light-tile::after, .glance::after, .empty-room::after, .weather-compact::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
   background: radial-gradient(360px circle at var(--px, 20%) var(--py, -30%), var(--spec) 0%, transparent 60%), linear-gradient(180deg, var(--sheen) 0%, transparent 34%);
   mix-blend-mode: normal;
 }
-.rail > *, .dock > *, .media-card > *, .rooms-card > *, .light-tile > *, .glance > *, .empty-room > *, .weather-compact > * { position: relative; z-index: 1; }
+.dock > *, .media-card > *, .rooms-card > *, .light-tile > *, .glance > *, .empty-room > *, .weather-compact > * { position: relative; z-index: 1; }
 
 /* Depth: panels are slabs that lean toward the pointer and sink when pressed. */
 .tiltable { transform: translateZ(0) scale(var(--press, 1)); }
 .tiltable.pressed { --press: .978; }
-.dock, .rail { box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 0 22px var(--thick), calc(var(--sx, 0) * 4px) calc(var(--sy, 1) * 4px + 3px) 8px -2px var(--contact), calc(var(--sx, 0) * 30px) calc(var(--sy, 1) * 30px + 26px) 60px -16px var(--drop); }
+.dock { box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 0 22px var(--thick), calc(var(--sx, 0) * 4px) calc(var(--sy, 1) * 4px + 3px) 8px -2px var(--contact), calc(var(--sx, 0) * 30px) calc(var(--sy, 1) * 30px + 26px) 60px -16px var(--drop); }
 
-/* ---------- Rail (appearance + backdrop) ---------- */
-.rail { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 9px; border-radius: 999px; }
-.rail-divider { width: 22px; height: 1px; background: var(--rim-low); margin: 2px 0; }
+/* ---------- Appearance and backdrop buttons ---------- */
 .theme-button {
   width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center;
   background: var(--well); box-shadow: inset 0 1px 0 var(--rim-soft), inset 0 0 0 1px var(--rim-low);
@@ -95,7 +93,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dark .swatch-coffee { background: radial-gradient(70% 70% at 30% 20%, rgba(214, 156, 96, .8), transparent 70%), linear-gradient(160deg, #4a2f20, #160d09); }
 
 /* ---------- Main and header ---------- */
-main { min-width: 0; width: 100%; max-width: 1480px; display: flex; flex-direction: column; container-type: inline-size; }
+main { justify-self: center; min-width: 0; width: 100%; max-width: 1480px; display: flex; flex-direction: column; container-type: inline-size; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 4px 4px 26px; }
 .date { font-size: 15px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 h1 { font-size: 40px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; margin: 0; text-wrap: balance; }
@@ -400,8 +398,6 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 }
 @media (max-width: 760px) {
   .home { grid-template-columns: minmax(0, 1fr); padding: 16px 14px; gap: 12px; }
-  .rail { position: static; flex-direction: row; justify-self: end; padding: 6px; }
-  .rail-divider { width: 1px; height: 22px; margin: 0 2px; }
   .theme-button { width: 38px; height: 38px; }
   .swatch { width: 30px; height: 30px; }
   .customise-bar { top: 8px; padding-left: 16px; gap: 8px; flex-wrap: wrap; border-radius: 26px; }
@@ -507,14 +503,14 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 @container (max-width: 680px) { .bento > .rooms-card { height: auto; min-height: 0; } }
 
 @media (prefers-reduced-transparency: reduce) {
-  .rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* Reduced effects (`effects: reduced`): the matte shell material of glass.css: no backdrop blur
  * anywhere (dock, customise bars included), and flat panels with one inset rim instead of the
  * layered outset shadows that a weak GPU re-rasters on every frame. */
 :host([effects="reduced"]) * { -webkit-backdrop-filter: none; backdrop-filter: none; }
-:host([effects="reduced"]) .rail, :host([effects="reduced"]) .dock, :host([effects="reduced"]) .media-card, :host([effects="reduced"]) .rooms-card, :host([effects="reduced"]) .light-tile, :host([effects="reduced"]) .glance, :host([effects="reduced"]) .empty-room, :host([effects="reduced"]) .weather-compact, :host([effects="reduced"]) .activity { box-shadow: inset 0 0 0 1px var(--rim-low); }
+:host([effects="reduced"]) .dock, :host([effects="reduced"]) .media-card, :host([effects="reduced"]) .rooms-card, :host([effects="reduced"]) .light-tile, :host([effects="reduced"]) .glance, :host([effects="reduced"]) .empty-room, :host([effects="reduced"]) .weather-compact, :host([effects="reduced"]) .activity { box-shadow: inset 0 0 0 1px var(--rim-low); }
 :host([effects="reduced"]) .dock > .dock-pill { box-shadow: inset 0 0 0 1px var(--rim-low); }
 
 /* Lensed glass (Chromium; see lens.ts): the backdrop is bent at the rim, so the material can be
@@ -603,9 +599,22 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 @container (max-width: 680px) { .bento.bento:not(.room-page) > * { grid-column: 1 / -1; } }
 .bento.room-page > :last-child:nth-child(odd):not(.climate-section, .lights-section) { grid-column: 1 / -1; }
 @media (max-width: 760px) {
-  /* Static left the rail's rim and sheen anchored to the whole page, as a large faint outline. */
-  .rail { position: relative; top: auto; }
   .dock { gap: 2px; }
   .nav-item { padding: 0 7px; font-size: 13px; }
   .nav-item .room-count { display: none; }
 }
+
+/* ---------- Settings gear ---------- */
+.page-header { position: relative; z-index: 8; padding-right: 64px; min-height: 48px; }
+.settings { position: absolute; top: 0; right: 0; }
+.settings-gear { width: 48px; height: 48px; }
+.settings-gear[aria-expanded="true"] { background: var(--raised); }
+.settings-panel {
+  position: absolute; top: 58px; right: 0; width: 264px; padding: 8px 18px; border-radius: 26px;
+  background: #f8f4ef; box-shadow: inset 0 0 0 1px var(--rim-low), 0 24px 60px -16px var(--drop), 0 4px 14px -4px var(--contact);
+}
+.dark .settings-panel { background: #33261f; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; }
+.settings-row + .settings-row { border-top: 1px solid var(--track); }
+.settings-label { font-size: 15px; font-weight: 600; }
+.settings-swatches { display: flex; gap: 12px; }
