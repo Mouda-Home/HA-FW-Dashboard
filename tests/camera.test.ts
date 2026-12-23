@@ -364,3 +364,13 @@ describe('Camera stream element ownership', () => {
     group.remove(); expect(live).toBe(0);
   });
 });
+
+describe('Portrait cameras', () => {
+  test('a tall picture without controls gets the taller, full-width view; others keep theirs', () => {
+    const hass = { states: { 'camera.door': ent('camera.door', 'idle') }, connection: { connected: true } } as any;
+    const classes = (extra: object) => { const c = new FlatwhiteCameraCard(); document.body.append(c); c.setConfig({ entity: 'camera.door', ...extra }); c.hass = hass; return c.shadowRoot!.querySelector('.camera')!.classList; };
+    expect(classes({ portrait: true }).contains('portrait')).toBe(true);
+    expect(classes({}).contains('portrait')).toBe(false);
+    expect(classes({}).contains('view-only')).toBe(true);
+  });
+});
