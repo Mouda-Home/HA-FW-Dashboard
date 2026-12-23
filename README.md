@@ -2,7 +2,9 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV), `purifier`, `vehicle` (read only), `switches`, and `fan` / `switches` on each `climate` entry.
+> Added options: `tvs` (a card per TV), `purifier`, `vehicle` (read only), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
+>
+> `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too.
 
 <p align="center">
   <img src="docs/banner.webp" alt="Flatwhite: a calm, Liquid Glass dashboard for Home Assistant" width="100%" />
