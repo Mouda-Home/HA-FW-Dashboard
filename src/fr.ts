@@ -69,6 +69,8 @@ export const extraFrench: Record<string, string> = {
   'Quick': 'Rapide', 'Intensive': 'Intensif', 'Deep': 'En profondeur', 'Mop': 'Lavage', 'Both': 'Les deux',
   'Then mop': 'Puis laver', 'Heading home': 'Retour à la base', 'Idle': 'Au repos',
   'Rooms to clean': 'Pièces à nettoyer', 'Select a vacuum entity.': 'Sélectionnez une entité d’aspirateur.',
+  'TV remote': 'Télécommande du téléviseur', 'Back': 'Retour', 'Up': 'Haut', 'Down': 'Bas', 'Left': 'Gauche', 'Right': 'Droite', 'Turning on…': 'Allumage…',
+  'The TV remote must be a remote entity.': 'La télécommande du téléviseur doit être une entité remote.',
   'Turn the TV off': 'Éteindre le téléviseur', 'Turn the TV on': 'Allumer le téléviseur',
   'Volume': 'Volume', 'Source': 'Source', 'More sources': 'Autres sources', 'Mute': 'Couper le son',
   'Unmute': 'Rétablir le son', 'Pause': 'Pause', 'Play': 'Lecture', 'Live TV': 'TV en direct',

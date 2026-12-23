@@ -15,6 +15,10 @@ export interface TvConfig {
   type?: string;
   entity: string;
   name?: string;
+  /** v2: the TV's `remote.*` entity; adds arrows, OK, Back and Home. Key codes are Samsung's. */
+  remote?: string;
+  /** v2: apps to open by their app id, for TVs that don't report their apps as sources. */
+  apps?: { name: string; id: string }[];
   /** Site that publishes latest.webp and history.json. */
   daily?: string;
   /**
@@ -28,6 +32,15 @@ export interface TvConfig {
   /** Screen area inside your tv.webp photo, in % of the photo. */
   screen?: { left: number; top: number; width: number; height: number };
 }
+
+/** Remote keys in reading order of the 3 × 3 pad; gaps are empty corners. */
+const KEYS: ([string, string, string] | null)[] = [
+  ['KEY_RETURN', 'Back', 'mdi:arrow-left'], ['KEY_UP', 'Up', 'mdi:chevron-up'], ['KEY_HOME', 'Home', 'mdi:home-outline'],
+  ['KEY_LEFT', 'Left', 'mdi:chevron-left'], ['KEY_ENTER', 'OK', ''], ['KEY_RIGHT', 'Right', 'mdi:chevron-right'],
+  null, ['KEY_DOWN', 'Down', 'mdi:chevron-down'], null,
+];
+/** A TV can take a while to report that it's on after being woken. */
+const WAKE_MS = 30000;
 
 const FAVOURITES: [string, string][] = [['Netflix', 'Netflix'], ['YouTube AdFree', 'YouTube'], ['YouTube', 'YouTube'], ['Prime Video', 'Prime'], ['Disney+', 'Disney+'], ['Apple TV', 'Apple TV'], ['NOW', 'NOW'], ['Live TV', 'Live TV']];
 const SMALL = new Set(['a', 'an', 'and', 'of', 'the', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'or']);
@@ -58,6 +71,7 @@ export class FlatwhiteTvCard extends HTMLElement {
   private data?: Hass;
   private nodes: Record<string, HTMLElement> = {};
   private busy = false;
+  private wakeTimer?: number;
   private dailyDay = '';
   private dailyCaptionText = '';
   private setVolume = throttle((v) => void this.call('volume_set', { volume_level: v / 100 }));
@@ -67,6 +81,7 @@ export class FlatwhiteTvCard extends HTMLElement {
 
   setConfig(config: TvConfig) {
     if (!config.entity?.startsWith('media_player.')) throw new Error(translate('Select the TV media player.'));
+    if (config.remote && !config.remote.startsWith('remote.')) throw new Error(translate('The TV remote must be a remote entity.'));
     this.config = { ...config };
     this.build();
     this.update();
@@ -74,6 +89,7 @@ export class FlatwhiteTvCard extends HTMLElement {
   set hass(value: Hass) {setLocale(value.locale?.language); this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); }
+  disconnectedCallback() { this.stopWaking(); }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 12, rows: 5, min_columns: 6, min_rows: 4 }; }
 
@@ -144,6 +160,21 @@ export class FlatwhiteTvCard extends HTMLElement {
     (this.nodes.caption as HTMLAnchorElement).target = '_blank';
     (this.nodes.caption as HTMLAnchorElement).rel = 'noopener';
     set.append(this.nodes.caption);
+    this.nodes.pad = el('div', 'pad');
+    this.nodes.pad.setAttribute('role', 'group');
+    bindTranslation(this.nodes.pad, 'TV remote', 'aria-label');
+    for (const key of KEYS) {
+      if (!key) { this.nodes.pad.append(el('span')); continue; }
+      const [code, label, glyph] = key;
+      const b = el('button', glyph ? 'key' : 'key ok', glyph ? undefined : label);
+      b.type = 'button';
+      b.dataset.key = code;
+      if (glyph) b.append(icon(glyph));
+      bindTranslation(b, label, 'aria-label');
+      b.addEventListener('click', () => void this.press('remote', 'send_command', { entity_id: this.config.remote, command: code }));
+      this.nodes.pad.append(b);
+    }
+    set.append(this.nodes.pad);
 
     const controls = el('div', 'controls');
     this.nodes.mute = el('button', 'round');
@@ -172,7 +203,7 @@ export class FlatwhiteTvCard extends HTMLElement {
       b.type = 'button';
       b.append(icon(glyph));
       bindTranslation(b, label, 'aria-label');
-      b.addEventListener('click', () => void this.call(service));
+      b.addEventListener('click', () => void this.press('media_player', service, { entity_id: this.config.entity }));
       steps.append(b);
     }
     this.nodes.steps = steps;
@@ -239,25 +270,52 @@ export class FlatwhiteTvCard extends HTMLElement {
   }
 
   private async call(service: string, extra: Record<string, unknown> = {}) {
-    if (this.busy || !this.data) return;
+    if (this.busy || !this.data) return false;
     this.busy = true;
     this.setError('');
     this.update();
     try {
       await this.data.callService('media_player', service, { entity_id: this.config.entity, ...extra });
+      return true;
     } catch (err) {
-      const message = `The TV didn't respond: ${(err as Error)?.message || 'try again'}`;
-      this.setError(message);
-      emitError(this, message);
+      this.failed(err);
+      return false;
     } finally {
       this.busy = false;
       this.update();
     }
   }
 
-  private togglePower() {
-    return this.call(this.tv?.state === 'off' || this.tv?.state === 'unavailable' ? 'turn_on' : 'turn_off');
+  /** One key press. Unlike `call` it doesn't lock the card: a Samsung press takes a second to return, and quick taps must all count. */
+  private async press(domain: string, service: string, data: Record<string, unknown>) {
+    if (!this.data) return;
+    this.setError('');
+    try {
+      await this.data.callService(domain, service, data);
+    } catch (err) { this.failed(err); }
   }
+
+  private failed(err: unknown) {
+    const message = `The TV didn't respond: ${(err as Error)?.message || 'try again'}`;
+    this.setError(message);
+    emitError(this, message);
+  }
+
+  private async togglePower() {
+    if (this.isOn()) return this.call('turn_off');
+    if (this.busy || this.wakeTimer !== undefined) return;
+    // Held until the TV reports it's on, so a second tap can't switch it straight off again.
+    this.wakeTimer = window.setTimeout(() => {
+      this.stopWaking();
+      this.failed(new Error('it did not turn on'));
+      this.update();
+    }, WAKE_MS);
+    if (!(await this.call('turn_on'))) this.stopWaking();
+    this.update();
+  }
+
+  private stopWaking() { clearTimeout(this.wakeTimer); this.wakeTimer = undefined; }
+  private isOn() { return !['off', 'unavailable', 'unknown', 'standby'].includes(this.tv?.state ?? 'unavailable'); }
 
   private setError(message: string) {
     if (!this.nodes.error) return;
@@ -271,17 +329,19 @@ export class FlatwhiteTvCard extends HTMLElement {
     const n = this.nodes;
     const tv = this.tv;
     const state = tv?.state ?? 'unavailable';
-    const on = state !== 'off' && state !== 'unavailable' && state !== 'standby';
+    const on = this.isOn();
+    if (on) this.stopWaking();
+    const waking = this.wakeTimer !== undefined;
     const a = tv?.attributes ?? {};
 
     setText(n.name, this.config.name || 'TV');
     const what = a.media_title || a.app_name || a.source;
-    setText(n.status, on ? ['On', what].filter(Boolean).join(' · ') : state === 'unavailable' ? 'Unavailable' : 'Off');
+    setText(n.status, on ? ['On', what].filter(Boolean).join(' · ') : waking ? 'Turning on…' : state === 'unavailable' ? 'Unavailable' : 'Off');
     n.card.classList.toggle('on', on);
     n.power.classList.toggle('active', on);
     bindTranslation(n.power, on ? 'Turn the TV off' : 'Turn the TV on', 'aria-label');
     n.power.setAttribute('aria-pressed', String(on));
-    (n.power as HTMLButtonElement).disabled = this.busy || !connected(this.data) || state === 'unavailable' || (!on && !!a.supported_features && !(a.supported_features & 128));
+    (n.power as HTMLButtonElement).disabled = this.busy || waking || !connected(this.data) || state === 'unavailable' || (!on && !!a.supported_features && !(a.supported_features & 128));
 
     const volume = Math.round(Number(a.volume_level ?? 0) * 100);
     const input = n.volume as HTMLInputElement;
@@ -292,11 +352,14 @@ export class FlatwhiteTvCard extends HTMLElement {
     const stepped = on && a.volume_level === undefined && !!((a.supported_features ?? 0) & 1024);
     n.steps.hidden = !stepped;
     input.hidden = n.volumeLabel.hidden = stepped;
-    for (const b of n.steps.querySelectorAll('button')) b.disabled = this.busy || !connected(this.data);
+    for (const b of n.steps.querySelectorAll('button')) b.disabled = !connected(this.data);
     const muted = !!a.is_volume_muted;
     setChildren(n.mute, String(muted), () => [icon(muted ? 'mdi:volume-off' : 'mdi:volume-high')]);
     bindTranslation(n.mute, muted ? 'Unmute' : 'Mute', 'aria-label');
     (n.mute as HTMLButtonElement).disabled = !on || this.busy;
+    n.pad.hidden = !this.config.remote;
+    n.card.classList.toggle('has-pad', !!this.config.remote);
+    for (const b of n.pad.querySelectorAll('button')) b.disabled = !on || !connected(this.data);
     const playing = state === 'playing';
     setChildren(n.play, String(playing), () => [icon(playing ? 'mdi:pause' : 'mdi:play')]);
     bindTranslation(n.play, playing ? 'Pause' : 'Play', 'aria-label');
@@ -313,15 +376,18 @@ export class FlatwhiteTvCard extends HTMLElement {
     select.hidden = !sources.length;
     const favourites = FAVOURITES.filter(([s]) => sources.includes(s));
     const seen = new Set<string>();
-    const apps = favourites.filter(([, label]) => (seen.has(label) ? false : (seen.add(label), true)));
-    const appSig = apps.map(([s]) => s).join('|');
+    const named = (this.config.apps ?? []).map(({ name, id }) => [name, name, id]);
+    const apps: string[][] = [...named, ...favourites].filter(([, label]) => (seen.has(label) ? false : (seen.add(label), true)));
+    const appSig = apps.map((app) => app.join('=')).join('|');
     if (n.apps.dataset.sig !== appSig) {
       n.apps.dataset.sig = appSig;
-      n.apps.replaceChildren(...apps.map(([s, label]) => {
+      n.apps.replaceChildren(...apps.map(([s, label, id]) => {
         const b = el('button', 'app', label);
         b.type = 'button';
         b.dataset.source = s;
-        b.addEventListener('click', () => void this.call('select_source', { source: s }));
+        b.addEventListener('click', () => void (id
+          ? this.call('play_media', { media_content_type: 'app', media_content_id: id })
+          : this.call('select_source', { source: s })));
         return b;
       }));
     }
