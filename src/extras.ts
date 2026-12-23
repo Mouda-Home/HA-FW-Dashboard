@@ -1,13 +1,13 @@
-import {el,icon,button,moreInfo,connected,setText,setAttr,syncRange,type Hass,type Entity} from './types';
+import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,type Hass,type Entity} from './types';
 
 /**
  * Flat White v2 additions: devices stock Flatwhite has no card for.
- * An air purifier (`fan.*`), a read-only vehicle, and plain switches such as an outdoor plug.
+ * An air purifier (`fan.*`), a vehicle's status, and plain switches such as an outdoor plug.
  */
 export interface Reading {entity:string;name:string;icon?:string;digits?:number;}
 export interface PurifierConfig {entity:string;name:string;room?:string;readings?:Reading[];switches?:SwitchConfig[];}
-/** Status only by design: nothing in this card can lock, unlock, start or sound the car. */
-export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Reading[];/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;}
+/** Status only by design: nothing in this card can lock, unlock, start or sound the car. `refresh` only asks it for a new reading. */
+export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Reading[];/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;/** A button entity that asks the car for a new reading. */refresh?:string;}
 export interface SwitchConfig {entity:string;name:string;room?:string;icon?:string;}
 
 const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
@@ -63,20 +63,39 @@ export class PurifierSection implements ExtraSection {
   }
 }
 
+/**
+ * Refreshes by button entity, kept outside the card because changing room rebuilds it. `before` is the car's last report
+ * when asked: an integration can swallow a failed refresh, so only a newer report counts as an answer.
+ */
+const refreshes=new Map<string,{before?:string;waiting:boolean}>();
+
 export class VehicleSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card vehicle-card');
-  private lock=el('div','device-state');private fuel=el('div','extra-gauge-fill');private fuelText=el('span','extra-value');private rangeText=el('span','extra-value');private openings=el('div','vehicle-openings');private updated=el('div','extra-label');private values;private badge=el('span','power-toggle static');
+  private lock=el('div','device-state');private fuel=el('div','extra-gauge-fill');private fuelText=el('span','extra-value');private rangeText=el('span','extra-value');private openings=el('div','vehicle-openings');private updated=el('div','extra-label');private values;private badge=el('span','power-toggle static');private refresh?:HTMLButtonElement;private hass?:Hass;
   constructor(private c:VehicleConfig){
     this.badge.append(icon('mdi:car'));const top=el('div','tile-top');top.append(this.badge,this.lock);
+    if(c.refresh){this.refresh=button(`Refresh ${c.name}`,'mdi:refresh',()=>void this.ask(),'room-toggle vehicle-refresh');const side=el('div','vehicle-side');side.append(this.lock,this.refresh);top.append(side);}
     const gauge=el('div','extra-gauge');gauge.append(this.fuel);const line=el('div','vehicle-line');const a=el('div'),b=el('div');a.append(this.fuelText,el('span','extra-label','Fuel'));b.append(this.rangeText,el('span','extra-label','Range'));if(c.fuel)line.append(a);if(c.range)line.append(b);
     this.values=readings(c.readings||[],this.element,false);
     this.element.append(top,el('div','device-name',c.name),line);if(c.fuel)this.element.append(gauge);this.element.append(this.values.grid,this.openings,this.updated);
   }
+  private reported(){return this.c.updated?this.hass?.states[this.c.updated]?.state:undefined;}
+  /** The call stays open until the car answers, up to about a minute, and each one wakes the car: never two at once. */
+  private async ask(){
+    const id=this.c.refresh!;if(!this.hass||refreshes.get(id)?.waiting)return;
+    refreshes.set(id,{before:this.reported(),waiting:true});this.data=this.hass;
+    try{await this.hass.callService('button','press',{entity_id:id});if(this.c.updated)refreshes.get(id)!.waiting=false;else refreshes.delete(id);}
+    catch(err){refreshes.delete(id);emitError(this.element,`${this.c.name} didn't refresh: ${(err as Error)?.message||'the car may be out of reach'}`);}
+    this.data=this.hass;
+  }
   set data(hass:Hass){
-    const lang=hass.locale?.language;const fuel=this.c.fuel?hass.states[this.c.fuel]:undefined;setText(this.fuelText,readingText(fuel,0,lang));setText(this.rangeText,readingText(this.c.range?hass.states[this.c.range]:undefined,0,lang));
+    this.hass=hass;const lang=hass.locale?.language;const fuel=this.c.fuel?hass.states[this.c.fuel]:undefined;setText(this.fuelText,readingText(fuel,0,lang));setText(this.rangeText,readingText(this.c.range?hass.states[this.c.range]:undefined,0,lang));
     const pct=valid(fuel?.state)?Math.max(0,Math.min(100,Number(fuel!.state)||0)):0;this.fuel.style.width=`${pct}%`;this.fuel.classList.toggle('low',valid(fuel?.state)&&pct<=15);
     const l=this.c.lock?hass.states[this.c.lock]:undefined;setText(this.lock,valid(l?.state)?words(l!.state):this.c.lock?'Lock unknown':'');this.lock.classList.toggle('attention',l?.state==='unlocked');
-    const when=new Date((this.c.updated&&hass.states[this.c.updated]?.state)||'');this.updated.hidden=Number.isNaN(when.getTime());if(!this.updated.hidden)setText(this.updated,`Updated ${when.toLocaleString(lang,{weekday:'short',hour:'numeric',minute:'2-digit'})}`);
+    const id=this.c.refresh;let asked=id?refreshes.get(id):undefined;if(id&&asked&&!asked.waiting&&this.reported()!==asked.before){refreshes.delete(id);asked=undefined;}
+    const when=new Date(this.reported()||'');const stamp=Number.isNaN(when.getTime())?'':`Updated ${when.toLocaleString(lang,{weekday:'short',hour:'numeric',minute:'2-digit'})}`;
+    const line=asked?.waiting?'Asking the car, up to a minute…':asked?['No new reading from the car',stamp].filter(Boolean).join(' · '):stamp;this.updated.hidden=!line;setText(this.updated,line);
+    if(this.refresh){const state=hass.states[id!]?.state;this.refresh.disabled=!!asked?.waiting||!connected(hass)||!state||state==='unavailable';this.refresh.classList.toggle('busy',!!asked?.waiting);}
     this.values.update(hass);this.openings.hidden=!this.c.openings?.length;if(this.c.openings?.length){const o=openingsText(hass,this.c.openings,this.c.closed_text);setText(this.openings,o.text);this.openings.classList.toggle('attention',o.open);}
   }
 }

@@ -560,6 +560,11 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .extra-value { font-size: 17px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .extra-label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .text-mode { font: inherit; font-size: 13px; font-weight: 600; }
+.vehicle-side { display: flex; align-items: center; gap: 10px; }
+.vehicle-side .device-state { padding-top: 0; }
+.vehicle-refresh { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: no-preference) { .vehicle-refresh.busy ha-icon { animation: vehicle-refresh 1.2s linear infinite; } }
+@keyframes vehicle-refresh { to { transform: rotate(360deg); } }
 .vehicle-line { display: flex; gap: 32px; margin-top: 14px; }
 .vehicle-line > div { display: grid; }
 .vehicle-line .extra-value { font-size: 28px; }
