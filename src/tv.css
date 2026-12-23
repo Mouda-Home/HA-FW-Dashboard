@@ -91,3 +91,17 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 
 .volume-steps { display: flex; gap: 10px; flex: 1; }
 .volume-steps[hidden], .volume[hidden], .volume-label[hidden] { display: none; }
+
+/* v2: remote keys beside the TV; under it when the card is narrow. */
+.pad { display: grid; grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; gap: 4px; justify-content: center; align-content: center; }
+.pad[hidden] { display: none; }
+.key {
+  width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; background: var(--well); color: var(--fg);
+  font-size: 13px; font-weight: 650; touch-action: manipulation;
+}
+.key:active:not(:disabled) { background: var(--active); color: var(--active-fg); }
+.key.ok { box-shadow: inset 0 0 0 1px var(--border); }
+.has-pad .set { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 18px; }
+.has-pad .caption { grid-row: 2; }
+@container (max-width: 320px) { .has-pad .set { grid-template-columns: minmax(0, 1fr); } .has-pad .caption { grid-row: auto; } }
