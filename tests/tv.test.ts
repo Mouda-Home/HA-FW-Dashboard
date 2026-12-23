@@ -64,6 +64,15 @@ describe('Samsung TV controls', () => {
     expect($('.power').disabled).toBe(false);
     expect($('.error').textContent).toBe("The TV didn't respond: no");
   });
+  test('inputs send their key and take the place of the source menu', () => {
+    const { card, $, calls } = mount();
+    expect($('.source').hidden).toBe(false);
+    $('[data-key=KEY_SOURCE]').click();
+    card.setConfig({ entity: 'media_player.tv', remote: 'remote.tv', inputs: [{ name: 'HDMI 1', key: 'KEY_HDMI1' }] });
+    $('.inputs button').click();
+    expect(calls.map((c) => c[2].command)).toEqual(['KEY_SOURCE', 'KEY_HDMI1']);
+    expect($('.source').hidden).toBe(true);
+  });
   test('without a remote entity there is no pad', () => {
     const { card, $ } = mount();
     const plain = document.createElement('test-samsung-tv') as any;

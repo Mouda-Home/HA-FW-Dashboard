@@ -19,6 +19,8 @@ export interface TvConfig {
   remote?: string;
   /** v2: apps to open by their app id, for TVs that don't report their apps as sources. */
   apps?: { name: string; id: string }[];
+  /** v2: input buttons, each sending a remote key; they replace the source menu. */
+  inputs?: { name: string; key: string }[];
   /** Site that publishes latest.webp and history.json. */
   daily?: string;
   /**
@@ -33,11 +35,11 @@ export interface TvConfig {
   screen?: { left: number; top: number; width: number; height: number };
 }
 
-/** Remote keys in reading order of the 3 × 3 pad; gaps are empty corners. */
-const KEYS: ([string, string, string] | null)[] = [
+/** Remote keys in reading order of the 3 × 3 pad. */
+const KEYS: [string, string, string][] = [
   ['KEY_RETURN', 'Back', 'mdi:arrow-left'], ['KEY_UP', 'Up', 'mdi:chevron-up'], ['KEY_HOME', 'Home', 'mdi:home-outline'],
   ['KEY_LEFT', 'Left', 'mdi:chevron-left'], ['KEY_ENTER', 'OK', ''], ['KEY_RIGHT', 'Right', 'mdi:chevron-right'],
-  null, ['KEY_DOWN', 'Down', 'mdi:chevron-down'], null,
+  ['KEY_SOURCE', 'Inputs', 'mdi:video-input-hdmi'], ['KEY_DOWN', 'Down', 'mdi:chevron-down'], ['KEY_MENU', 'Settings', 'mdi:cog-outline'],
 ];
 /** A TV can take a while to report that it's on after being woken. */
 const WAKE_MS = 30000;
@@ -163,15 +165,13 @@ export class FlatwhiteTvCard extends HTMLElement {
     this.nodes.pad = el('div', 'pad');
     this.nodes.pad.setAttribute('role', 'group');
     bindTranslation(this.nodes.pad, 'TV remote', 'aria-label');
-    for (const key of KEYS) {
-      if (!key) { this.nodes.pad.append(el('span')); continue; }
-      const [code, label, glyph] = key;
+    for (const [code, label, glyph] of KEYS) {
       const b = el('button', glyph ? 'key' : 'key ok', glyph ? undefined : label);
       b.type = 'button';
       b.dataset.key = code;
       if (glyph) b.append(icon(glyph));
       bindTranslation(b, label, 'aria-label');
-      b.addEventListener('click', () => void this.press('remote', 'send_command', { entity_id: this.config.remote, command: code }));
+      b.addEventListener('click', () => this.key(code));
       this.nodes.pad.append(b);
     }
     set.append(this.nodes.pad);
@@ -214,13 +214,16 @@ export class FlatwhiteTvCard extends HTMLElement {
     source.addEventListener('change', () => { if (source.value) void this.call('select_source', { source: source.value }); });
     this.nodes.source = source;
 
+    this.nodes.inputs = el('div', 'apps inputs');
+    this.nodes.inputs.setAttribute('role', 'group');
+    bindTranslation(this.nodes.inputs, 'Inputs', 'aria-label');
     this.nodes.apps = el('div', 'apps');
 
     this.nodes.error = el('p', 'error');
     this.nodes.error.setAttribute('role', 'alert');
     this.nodes.error.hidden = true;
 
-    card.append(head, set, controls, this.nodes.apps, source, this.nodes.error);
+    card.append(head, set, controls, this.nodes.inputs, this.nodes.apps, source, this.nodes.error);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
     void this.loadDaily();
@@ -294,6 +297,8 @@ export class FlatwhiteTvCard extends HTMLElement {
       await this.data.callService(domain, service, data);
     } catch (err) { this.failed(err); }
   }
+
+  private key(command: string) { void this.press('remote', 'send_command', { entity_id: this.config.remote, command }); }
 
   private failed(err: unknown) {
     const message = `The TV didn't respond: ${(err as Error)?.message || 'try again'}`;
@@ -373,7 +378,17 @@ export class FlatwhiteTvCard extends HTMLElement {
       const more = el('option', '', 'More sources'); more.value = ''; more.disabled = true;
       select.replaceChildren(more, ...sources.map((s) => { const o = el('option', '', s); o.value = s; return o; }));
     }
-    select.hidden = !sources.length;
+    const inputs = this.config.remote ? this.config.inputs ?? [] : [];
+    setChildren(n.inputs, JSON.stringify(inputs), () => inputs.map(({ name, key }) => {
+      const b = el('button', 'app', name);
+      b.type = 'button';
+      b.dataset.key = key;
+      b.addEventListener('click', () => this.key(key));
+      return b;
+    }));
+    n.inputs.hidden = !inputs.length;
+    for (const b of n.inputs.querySelectorAll('button')) b.disabled = !on || !connected(this.data);
+    select.hidden = !sources.length || !!inputs.length;
     const favourites = FAVOURITES.filter(([s]) => sources.includes(s));
     const seen = new Set<string>();
     const named = (this.config.apps ?? []).map(({ name, id }) => [name, name, id]);
