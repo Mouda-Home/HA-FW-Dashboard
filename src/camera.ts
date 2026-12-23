@@ -24,6 +24,8 @@ export interface CameraConfig {
   /** Tapo prefix, e.g. "garden" for switch.garden_privacy. Without it only the live view is shown. */
   prefix?: string;
   name?: string;
+  /** A tall picture, like most doorbells': the view is taller and shows all of it. */
+  portrait?: boolean;
   /** Home room/HA area ID; `none` keeps this camera on the overview only. */
   room?: string;
   /** Binary sensors (motion, person, pet …) for the "Happening now" capsule and the status line. */
@@ -353,6 +355,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
         this.stream.muted = true;
         this.stream.controls = false;
         this.stream.allowExoPlayer = false;
+        if (this.config.portrait) this.stream.fitMode = 'contain';
         this.nodes.screen.replaceChildren(this.stream);
       }
       if (this.stream.hass !== this.data) this.stream.hass = this.data;
@@ -455,5 +458,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
       b.disabled = !online || (!!this.busy && this.busy !== 'detect');
     }
     n.controls.hidden = n.pad.hidden && n.presetField.hidden && n.detect.hidden;
+    n.card.classList.toggle('view-only', n.controls.hidden);
+    n.card.classList.toggle('portrait', !!this.config.portrait);
   }
 }

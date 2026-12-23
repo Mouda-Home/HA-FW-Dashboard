@@ -87,9 +87,17 @@ select {
 
 .error { grid-area: error; margin: 0; font-size: 13px; color: var(--warn); }
 
+/* A tall picture: all of it, at a height that still fits the screen. On a phone it fills the width. */
+.portrait .view { aspect-ratio: auto; height: min(72vh, 620px); }
+.portrait .screen > * { --video-max-height: 100%; }
+.portrait .snapshot { object-fit: contain; }
+@container (max-width: 560px) { .portrait .view { aspect-ratio: 3 / 4; height: auto; } }
+
 /* Wide: the picture on the left, the controls beside it. */
 @container (min-width: 720px) {
   .camera { grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "head head" "view controls" "error error"; }
+  /* Nothing to control: the picture gets the whole width. */
+  .camera.view-only { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "view" "error"; }
   .controls { flex-direction: column; align-items: stretch; justify-content: center; gap: 20px; }
   .side { flex: none; }
   .pad { align-self: center; }
