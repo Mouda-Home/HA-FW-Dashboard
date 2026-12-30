@@ -1,4 +1,6 @@
 export const extraFrench: Record<string, string> = {
+  'Goodnight check': 'Vérification du soir', 'Before bed': 'Avant de dormir', 'All set for the night': 'Tout est prêt pour la nuit', 'Nothing left on': 'Rien n’est resté allumé', 'Turn all off': 'Tout éteindre',
+  'Turning off…': 'Extinction…', 'Going to sleep…': 'Mise en veille…', 'Tap again to put it to sleep': 'Touchez à nouveau pour le mettre en veille', 'Still on. Try again?': 'Toujours allumé. Réessayer ?', 'Still awake. Try again?': 'Toujours actif. Réessayer ?',
   'Last 24 hours': 'Dernières 24 heures', 'Loading…': 'Chargement…', 'No readings in the last 24 hours': 'Aucune mesure ces dernières 24 heures', "Couldn't load the last 24 hours. Close this and try again.": 'Impossible de charger les dernières 24 heures. Fermez puis réessayez.',
   'Lowest': 'Minimum', 'Average': 'Moyenne', 'Highest': 'Maximum', 'over the day': 'sur la journée', 'to': 'à', 'More details': 'Plus de détails', 'Room temperature': 'Température de la pièce', 'Speed test': 'Test de débit',
   'Doorbell': 'Sonnette', 'Camera not found': 'Caméra introuvable', 'The camera is offline': 'La caméra est hors ligne', 'Someone is at the door': 'Quelqu’un est à la porte',
