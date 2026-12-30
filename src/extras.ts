@@ -1,3 +1,4 @@
+import {PurifierModel,AIR_COLORS} from './purifier-model';
 import {CAR_PARTS,VehicleModel,type CarPart,type CarState} from './vehicle-model';
 import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,type Hass,type Entity} from './types';
 
@@ -6,7 +7,9 @@ import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,ty
  * An air purifier (`fan.*`), a vehicle's status, and plain switches such as an outdoor plug.
  */
 export interface Reading {entity:string;name:string;icon?:string;digits?:number;}
-export interface PurifierConfig {entity:string;name:string;room?:string;readings?:Reading[];switches?:SwitchConfig[];}
+/** Shows the purifier in 3D, following the real one. All are optional entities; `motion: false` keeps it to still pictures. */
+export interface PurifierModelConfig {air_quality?:string;/** Reads good, fair, poor, very_poor, extremely_poor or severe. */category?:string;/** Percent left. */filter?:string;night?:string;motion?:boolean;}
+export interface PurifierConfig {entity:string;name:string;room?:string;readings?:Reading[];switches?:SwitchConfig[];model?:PurifierModelConfig;}
 /** `part` moves that part of the drawn car; a part that no opening names is drawn plain. `optional`: left out of the status line while it has no reading. */
 export interface Opening extends Reading {part?:CarPart;optional?:boolean;}
 /** Status only by design: nothing in this card can lock, unlock, start or sound the car. `refresh` only asks it for a new reading. */
@@ -40,17 +43,25 @@ function readings(list:Reading[],host:HTMLElement,tappable:boolean){
 
 export class PurifierSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card purifier-card');
-  private state=el('div','device-state');private toggle:HTMLButtonElement;private range=el('input');private modes=el('div','climate-modes');private osc:HTMLButtonElement;private values;private modeKey='';private chips:{id:string;b:HTMLButtonElement}[]=[];private hass?:Hass;
+  private state=el('div','device-state');private toggle:HTMLButtonElement;private range=el('input');private modes=el('div','climate-modes');private osc:HTMLButtonElement;private values;private modeKey='';private chips:{id:string;b:HTMLButtonElement}[]=[];private hass?:Hass;private model?:PurifierModel;private air=el('span','extra-value');private airWord=el('span','purifier-air');private filter=el('span','extra-value');private filterBar=el('span','extra-gauge-fill');
   constructor(private c:PurifierConfig,private run:Run){
     const id=c.entity;this.toggle=button(`Turn ${c.name} on`,'mdi:air-purifier',()=>run(id,'fan',this.hass?.states[id]?.state==='on'?'turn_off':'turn_on',{entity_id:id}),'power-toggle');
     const top=el('div','tile-top');top.append(this.toggle,this.state);const label=el('button','device-name',c.name);label.addEventListener('click',()=>moreInfo(this.element,id));
-    this.values=readings(c.readings||[],this.element,true);
+    const m=c.model;/* What the model's side shows large isn't repeated below it. */
+    this.values=readings((c.readings||[]).filter(r=>!m||r.entity!==m.air_quality&&r.entity!==m.filter),this.element,true);
     const track=el('div','brightness');this.range.type='range';this.range.min='0';this.range.max='100';setAttr(this.range,'aria-label',`${c.name} fan speed`);
     /* Sent on release: run() drops calls while one is pending, so a stream of drag values could lose the last one. */
     this.range.addEventListener('input',()=>setText(this.state,`${this.range.value}%`));this.range.addEventListener('change',()=>run(id,'fan','set_percentage',{entity_id:id,percentage:Number(this.range.value)}));track.append(this.range);
     this.osc=button('Oscillate','mdi:arrow-oscillating',()=>run(id,'fan','oscillate',{entity_id:id,oscillating:!this.hass?.states[id]?.attributes.oscillating}),'climate-mode');
     this.chips=(c.switches||[]).map(s=>({id:s.entity,b:button(s.name,s.icon||'mdi:power',()=>run(s.entity,s.entity.split('.')[0],this.hass?.states[s.entity]?.state==='on'?'turn_off':'turn_on',{entity_id:s.entity}),'climate-mode')}));this.modes.setAttribute('role','group');setAttr(this.modes,'aria-label',`${c.name} mode`);
-    this.element.append(top,label,this.values.grid,this.modes,track);
+    if(m){
+      this.model=new PurifierModel(m.motion!==false);this.element.classList.add('has-purifier');
+      const fact=(id:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,id));b.append(value,el('span','extra-label',name),extra);return b;};
+      const facts=el('div','purifier-facts'),id=el('div','vehicle-id');id.append(label,this.state);facts.append(id);
+      if(m.air_quality){const b=fact(m.air_quality,'Air quality',this.air,this.airWord);b.classList.add('large');facts.append(b);}
+      if(m.filter){const bar=el('span','extra-gauge');bar.append(this.filterBar);facts.append(fact(m.filter,'Filter left',this.filter,bar));}
+      const row=el('div','purifier-row');row.append(facts,this.model.element);this.element.append(top,row,this.values.grid,this.modes,track);
+    }else this.element.append(top,label,this.values.grid,this.modes,track);
   }
   set data(hass:Hass){
     this.hass=hass;const e=hass.states[this.c.entity];const online=connected(hass)&&valid(e?.state);const on=online&&e!.state==='on';const pct=Number(e?.attributes.percentage||0);const features=Number(e?.attributes.supported_features||0);
@@ -64,6 +75,13 @@ export class PurifierSection implements ExtraSection {
     for(const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-preset]')){const s=on&&b.dataset.preset===preset;b.classList.toggle('selected',s);b.setAttribute('aria-pressed',String(s));b.disabled=!online;}
     this.osc.hidden=!(features&2);this.osc.disabled=!on;const swinging=on&&!!e?.attributes.oscillating;this.osc.classList.toggle('selected',swinging);this.osc.setAttribute('aria-pressed',String(swinging));
     this.modes.hidden=!presets.length&&this.osc.hidden&&!this.chips.length;this.values.update(hass);
+    const m=this.c.model;if(this.model&&m){
+      const read=(id?:string)=>id?hass.states[id]:undefined;const number=(id?:string)=>{const s=read(id)?.state;return valid(s)&&Number.isFinite(Number(s))?Number(s):undefined;};const lang=hass.locale?.language;
+      const word=read(m.category)?.state;const color=valid(word)?AIR_COLORS[word!]:undefined;setText(this.air,readingText(read(m.air_quality),0,lang));setText(this.airWord,valid(word)?words(word!):'');this.airWord.style.setProperty('--air',color||'var(--muted)');
+      const left=number(m.filter);const low=left!==undefined&&left<=10;setText(this.filter,readingText(read(m.filter),0,lang));this.filterBar.style.width=`${Math.max(0,Math.min(100,left??0))}%`;this.filterBar.classList.toggle('low',low);
+      const a=e?.attributes||{};const span=Number(a.oscillation_span);const aqi=number(m.air_quality);
+      this.model.update({on,pct,sweep:swinging?(span>0?Math.min(350,span):90):0,back:a.direction==='reverse',night:read(m.night)?.state==='on',low,aqi:aqi===undefined?undefined:Math.round(aqi),color});
+    }
   }
 }
 

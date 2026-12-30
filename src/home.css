@@ -635,6 +635,26 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .purifier-card.on { --active: #0a84ff; --active-fg: #fff; --glow: rgba(10, 132, 255, .4); }
 .light-tile.purifier-card.on { background: linear-gradient(165deg, rgba(100, 180, 255, .35) 0%, rgba(100, 180, 255, .08) 58%, transparent 100%), var(--glass-strong); }
 .light-tile.purifier-card.on::after { background: radial-gradient(160px circle at 41px 41px, rgba(110, 185, 255, .6), transparent 70%); }
+/* The 3D purifier: name, air quality and filter on the left, the model on the right. */
+.has-purifier .tile-top { position: relative; z-index: 2; width: fit-content; }
+.purifier-row { position: relative; min-height: 372px; margin-top: -44px; }
+.purifier-facts { position: relative; z-index: 1; display: grid; gap: 14px; width: 150px; padding-top: 62px; }
+.purifier-facts .device-name { margin: 0; }
+.purifier-fact { display: grid; width: 100%; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; }
+.purifier-fact .extra-value { font-size: 28px; }
+.purifier-fact.large .extra-value { font-size: 40px; line-height: 1.05; }
+.purifier-fact .extra-gauge { display: block; margin-top: 8px; }
+.purifier-fact .extra-gauge-fill { display: block; }
+.purifier-air { margin-top: 3px; font-size: 14px; font-weight: 650; color: color-mix(in srgb, var(--air) 50%, var(--fg)); }
+.dark .purifier-air { color: var(--air); }
+.purifier-model { position: absolute; right: -14px; top: -14px; width: 296px; pointer-events: none; }
+.purifier-model > * { display: block; width: 100%; aspect-ratio: 4 / 5; }
+.purifier-3d { -webkit-mask: linear-gradient(90deg, transparent, #000 10%); mask: linear-gradient(90deg, transparent, #000 10%); }
+.purifier-flat .glow { fill: var(--air); opacity: .45; }
+.has-purifier .extra-readings { grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); margin-top: 0; }
+.has-purifier .extra-reading { padding: 10px 9px; }
+@container (max-width: 480px) { .has-purifier .extra-readings { grid-template-columns: 1fr 1fr; } }
+.has-purifier .extra-reading .extra-value { font-size: 14px; white-space: nowrap; }
 /* Climate comes first, under the weather and rooms, and its tiles share the full width. */
 .bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
 .climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
