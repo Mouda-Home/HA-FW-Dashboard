@@ -30,6 +30,10 @@ const history=async id=>{
   for(let t=end-864e5;t<end;t+=every*6e4){const h=(t-end+864e5)/36e5;const off=id.startsWith('sensor.pc_')&&h>11&&h<15.5;const v=(now+shape(h)-shape(24)).toFixed(id==='sensor.temp'?1:id==='sensor.voc'?3:0);rows.push(climate?{s:e.state,a:{current_temperature:Number(v)},lu:t/1000}:{s:off?'unavailable':String(Math.max(0,v)),lu:t/1000});}
   return {[id]:rows};
 };
+// Music. ?music=0, 1 or 2 plays a song with an invented cover on the room speakers.
+const COVERS=[['Neon Harbor','The Night Ferries',['#14062e','#ff2e88','#19c3ff']],['Slow Orchard','Marigold Lane',['#f3d9a4','#e8742c','#3f7a4a']],['Paper Moons','Ada & the Tides',['#101820','#2a9d8f','#e9c46a']]];
+const songFor=i=>{const [title,artist,[bg,a,b]]=COVERS[i];return {media_title:title,media_artist:artist,media_content_type:'music',entity_picture:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="${bg}"/><circle cx="190" cy="120" r="82" fill="${a}"/><path d="M0 210q75-50 150 0t150 0v90H0z" fill="${b}"/></svg>`)};};
+window.songFor=songFor;{const m=new URLSearchParams(location.search).get('music');if(m)Object.assign(states['media_player.s0'],{state:'playing',attributes:{...states['media_player.s0'].attributes,volume_level:.35,...songFor(m)}});}
 const calls=[];window.calls=calls;
 const hass={states,entities,devices,areas,floors:{},user:{name:'M',is_admin:true},locale:{language:'en-US'},themes:{darkMode:true},connection:{connected:true},callWS:async m=>m.type==='history/history_during_period'?history(m.entity_ids[0]):({}),callService:async(d,s,x)=>{calls.push([d,s,x]);}};
 const swing=k=>[{entity:`switch.${k}_v`,name:'Vertical swing',icon:'mdi:arrow-up-down'},{entity:`switch.${k}_h`,name:'Horizontal swing',icon:'mdi:arrow-left-right'},{entity:`switch.${k}_eco`,name:'Eco mode',icon:'mdi:leaf'}];
