@@ -46,8 +46,11 @@ describe('vehicle model',()=>{
     expect(root.querySelector('svg')!.classList.contains('lights')).toBe(true);expect(root.textContent).toContain('Driver door open, lights on');
   });
   test('a window without a reading is unknown, not closed',()=>{
-    const root=make({d:'off',w:'unknown',l:'off'});expect(part(root,'right_rear_window').contains('unknown')).toBe(true);expect(part(root,'left_rear_window').contains('unknown')).toBe(true);
+    const root=make({d:'off',w:'unknown',l:'off'});expect(part(root,'right_rear_window').contains('unknown')).toBe(true);
     expect(part(root,'left_front_door').contains('unknown')).toBe(false);expect(root.querySelector('.open')).toBeNull();expect(root.querySelector('svg')!.classList.contains('lights')).toBe(false);
+  });
+  test('a window that is not on the card is plain, not striped',()=>{
+    const root=make({d:'off',w:'off',l:'off'});expect(root.querySelector('.unknown')).toBeNull();
   });
   test('the padlock and the engine sign follow the car, and an unknown lock shows no padlock',()=>{
     const shown=(root:HTMLElement,name:string)=>!root.querySelector<HTMLElement>(name)!.hidden;const lock=(root:HTMLElement)=>root.querySelector('.vehicle-lock')!.classList.contains('unlocked');

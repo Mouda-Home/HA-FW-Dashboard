@@ -1,4 +1,4 @@
-import {VehicleModel,type CarPart,type CarState} from './vehicle-model';
+import {CAR_PARTS,VehicleModel,type CarPart,type CarState} from './vehicle-model';
 import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,type Hass,type Entity} from './types';
 
 /**
@@ -7,7 +7,7 @@ import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,ty
  */
 export interface Reading {entity:string;name:string;icon?:string;digits?:number;}
 export interface PurifierConfig {entity:string;name:string;room?:string;readings?:Reading[];switches?:SwitchConfig[];}
-/** `part` moves that part of the drawn car. `optional`: left out of the status line while it has no reading. */
+/** `part` moves that part of the drawn car; a part that no opening names is drawn plain. `optional`: left out of the status line while it has no reading. */
 export interface Opening extends Reading {part?:CarPart;optional?:boolean;}
 /** Status only by design: nothing in this card can lock, unlock, start or sound the car. `refresh` only asks it for a new reading. */
 export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Opening[];/** Draws the car from above. `color` is #rrggbb; `lights` and `running` are entities that are on while the lights or the engine are. `style: 3d` shows the Accord in 3D. */model?:{color?:string;lights?:string;running?:string;style?:'flat'|'3d'};/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;/** A button entity that asks the car for a new reading. */refresh?:string;}
@@ -105,7 +105,7 @@ export class VehicleSection implements ExtraSection {
     const line=asked?.waiting?'Asking the car, up to a minute…':asked?['No new reading from the car',stamp].filter(Boolean).join(' · '):stamp;this.updated.hidden=!line;setText(this.updated,line);
     if(this.refresh){const state=hass.states[id!]?.state;this.refresh.disabled=!!asked?.waiting||!connected(hass)||!state||state==='unavailable';this.refresh.classList.toggle('busy',!!asked?.waiting);}
     const lit=!!this.c.model?.lights&&hass.states[this.c.model.lights]?.state==='on';
-    if(this.model){const parts:CarState={};for(const o of this.c.openings||[]){const s=hass.states[o.entity]?.state;if(o.part)parts[o.part]=valid(s)?['on','open'].includes(s):undefined;}const on=!!this.c.model?.running&&hass.states[this.c.model.running]?.state==='on';this.running.hidden=!on;this.model.update(parts,{lights:lit,running:on,locked:l?.state==='locked'?true:l?.state==='unlocked'?false:undefined});}
+    if(this.model){const parts:CarState=Object.fromEntries(CAR_PARTS.map(p=>[p,false]));for(const o of this.c.openings||[]){const s=hass.states[o.entity]?.state;if(o.part)parts[o.part]=valid(s)?['on','open'].includes(s):undefined;}const on=!!this.c.model?.running&&hass.states[this.c.model.running]?.state==='on';this.running.hidden=!on;this.model.update(parts,{lights:lit,running:on,locked:l?.state==='locked'?true:l?.state==='unlocked'?false:undefined});}
     this.values.update(hass);this.openings.hidden=!this.c.openings?.length;if(this.c.openings?.length){const o=openingsText(hass,this.c.openings,this.c.closed_text);setText(this.openings,lit?(o.open?`${o.text}, lights on`:`Lights on. ${o.text}`):o.text);this.openings.classList.toggle('attention',o.open||lit);}
   }
 }

@@ -406,7 +406,7 @@ Schema and sign conventions were checked against [Home Assistant’s Energy type
 
 ## Vehicle model
 
-`vehicle.model` draws the car on its card. Each entry in `openings` can name the `part` it moves (`left_front_door`, `right_rear_window`, `hood`, `trunk` and so on). A window without a reading is striped, never shown as closed; mark its opening `optional: true` to leave it out of the status line until it reports.
+`vehicle.model` draws the car on its card. Each entry in `openings` can name the `part` it moves (`left_front_door`, `right_rear_window`, `hood`, `trunk` and so on). A window without a reading is striped, never shown as closed; mark its opening `optional: true` to leave it out of the status line until it reports. A part with no opening is drawn plain, as if closed.
 
 ```yaml
 vehicle:
