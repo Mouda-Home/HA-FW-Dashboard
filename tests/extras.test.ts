@@ -1,6 +1,9 @@
-import {describe,expect,test} from 'bun:test';
-import {openingsText,readingText} from '../src/extras';
-import {rainAmount} from '../src/weather';
+import {afterAll,describe,expect,test} from 'bun:test';
+import {GlobalRegistrator} from '@happy-dom/global-registrator';
+GlobalRegistrator.register({url:'http://localhost/'});
+afterAll(()=>GlobalRegistrator.unregister());
+const {openingsText,readingText}=await import('../src/extras');
+const {rainAmount}=await import('../src/weather');
 import {stepTarget} from '../src/climate';
 const e=(state:string,unit?:string)=>({entity_id:'x',state,attributes:{unit_of_measurement:unit}});
 describe('v2 extras',()=>{
