@@ -3,7 +3,7 @@
  * server fails, the Speedtest library still reports a ping: its timeouts averaged, 1,800,000 ms.
  * No real ping is a minute long, so anything from 60,000 ms up is shown as "–".
  */
-const MAX_PING_MS = 60000;
+export const MAX_PING_MS = 60000;
 
 export function speedtestReading(key: 'download' | 'upload' | 'ping', state: string | undefined): string {
   const v = Number(state);
