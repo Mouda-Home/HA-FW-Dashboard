@@ -1,7 +1,8 @@
 import {el,button,moreInfo,connected,setText,type Hass,type Entity} from './types';
+import {SplitModel,splitState,type SplitModelConfig} from './split-model';
 
 /** An air conditioner or heat pump (`climate.*`) and the room it is in. */
-export interface Climate {entity:string;name:string;room:string;icon?:string;/** v2: a `select.*` with the fan speeds. */fan?:string;/** v2: extra on / off switches, such as swing. */switches?:{entity:string;name:string;icon?:string}[];}
+export interface Climate {entity:string;name:string;room:string;icon?:string;/** v2: a `select.*` with the fan speeds. */fan?:string;/** v2: extra on / off switches, such as swing. */switches?:{entity:string;name:string;icon?:string}[];/** v2: the unit in 3D. */model?:SplitModelConfig;}
 /** The modes a tile offers, when the device supports them. `auto` also matches Home Assistant's `heat_cool`. */
 const MODES:[string,string,string][]=[['heat','Heat','mdi:fire'],['cool','Cool','mdi:snowflake'],['auto','Auto','mdi:thermostat-auto'],['dry','Dry','mdi:water-percent'],['fan_only','Fan only','mdi:fan']];
 const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
@@ -158,6 +159,7 @@ interface Tile {
   targets: Stepper[];
   fan?: {id: string; select: HTMLSelectElement; key: string};
   switches: {id: string; button: HTMLButtonElement}[];
+  model?: SplitModel;
 }
 
 export class ClimateSection {
@@ -202,9 +204,20 @@ export class ClimateSection {
         this.stepper(config, 'target_temp_low', 'heating target', 'Heat to'),
         this.stepper(config, 'target_temp_high', 'cooling target', 'Cool to'),
       ];
-      card.append(top, label);
-      if (room) card.append(el('div', 'climate-room', room));
-      card.append(now, modes, ...targets.map(target => target.element));
+      const words: HTMLElement[] = [label];
+      if (room) words.push(el('div', 'climate-room', room));
+      words.push(now);
+      let model: SplitModel | undefined;
+      if (config.model) {
+        model = new SplitModel(config.model.motion !== false);
+        card.classList.add('has-split');
+        const facts = el('div', 'split-facts');
+        facts.append(...words, state);
+        const row = el('div', 'split-row');
+        row.append(facts, model.element);
+        card.append(top, row);
+      } else card.append(top, ...words);
+      card.append(modes, ...targets.map(target => target.element));
       const extra = el('div', 'climate-extra');
       let fan: Tile['fan'];
       if (config.fan) {
@@ -224,7 +237,7 @@ export class ClimateSection {
       });
       if (extra.childElementCount) card.append(extra);
       grid.append(card);
-      this.tiles.push({config, element: card, toggle, state, now, modes: modeButtons, targets, fan, switches});
+      this.tiles.push({config, element: card, toggle, state, now, modes: modeButtons, targets, fan, switches, model});
     }
   }
 
@@ -297,6 +310,10 @@ export class ClimateSection {
         setText(stepper.value, degrees(value));
         stepper.element.hidden = value === undefined;
         stepper.down.disabled = stepper.up.disabled = !on || value === undefined;
+      }
+      if (tile.model) {
+        const shown = splitState(hass, tile.config, target && 'temperature' in target ? target.temperature : undefined);
+        tile.model.update(online ? shown : {...shown, on: false});
       }
     }
   }
