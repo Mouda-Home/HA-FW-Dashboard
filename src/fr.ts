@@ -32,7 +32,7 @@ export const extraFrench: Record<string, string> = {
   'Open player': 'Ouvrir le lecteur', 'Open weather': 'Ouvrir la météo', 'Open weather details': 'Ouvrir les détails météo',
   'Previous track': 'Piste précédente', 'Next track': 'Piste suivante', 'Pause playback': 'Mettre la lecture en pause',
   'Resume playback': 'Reprendre la lecture', 'Speaker': 'Haut-parleur', 'Speaker volume': 'Volume du haut-parleur',
-  'Smart plug': 'Prise connectée', 'Time of day': 'Moment de la journée', 'Stone': 'Pierre',
+  'Smart plug': 'Prise connectée', 'Time of day': 'Moment de la journée', 'Stone': 'Pierre', 'Live weather': 'Météo en direct',
   'Automatic: dark after sunset': 'Automatique : sombre après le coucher du soleil', 'Always light': 'Toujours clair', 'Always dark': 'Toujours sombre',
   'Confirm: turn all lights off': 'Confirmer l’extinction de toutes les lumières',
   'Tap again to turn all lights off': 'Touchez à nouveau pour tout éteindre', 'Turn all lights off': 'Éteindre toutes les lumières',
