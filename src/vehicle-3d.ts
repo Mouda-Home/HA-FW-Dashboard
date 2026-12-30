@@ -9,6 +9,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'meshoptimizer';
 export {Purifier3D} from './purifier-3d';
+export {Pc3D} from './pc-3d';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const DOORS={left_front_door:'FL',left_rear_door:'RL',right_front_door:'FR',right_rear_door:'RR'};

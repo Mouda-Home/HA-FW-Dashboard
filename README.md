@@ -2,7 +2,7 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, `server`, and `doorbell`.
+> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, `server`, `pc` (a computer in 3D, described below), and `doorbell`.
 >
 > `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
@@ -446,6 +446,31 @@ purifier:
 ```
 
 The swing is timed by the card, because the purifier reports only that it oscillates and how far, not where it points. It moves only while the purifier is on and the card is in view, and holds still under reduced motion or on a device that draws it too slowly. It is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
+
+## Computer card
+
+`pc` shows a desktop computer in 3D with its readings and power buttons. It is made for Home Assistant's built-in System Bridge integration, but takes any sensors and buttons. Only `name` is required.
+
+```yaml
+pc:
+  name: Desk PC
+  room: office                          # area id, for that room's page
+  temperature: sensor.desk_pc_gpu_temperature
+  memory: sensor.desk_pc_memory_used    # percent
+  idle: sensor.desk_pc_idle_time
+  load: sensor.desk_pc_gpu_usage        # percent; with the temperature it sets the fans' speed
+  readings:                             # tiles, three to a row; `warn` turns the value red from there up
+    - { entity: sensor.desk_pc_load, name: Processor }
+    - { entity: sensor.desk_pc_download, name: Download }
+    - { entity: 'sensor.desk_pc_c_used', name: 'C: used', warn: 90 }
+  sleep: button.desk_pc_sleep           # sleep and restart need a second tap
+  lock: button.desk_pc_lock
+  restart: button.desk_pc_restart
+  wake: button.desk_pc_wake             # shown while it is off, such as a Wake on LAN button
+  motion: true                          # false keeps to still pictures
+```
+
+The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; the card can't tell asleep from off. A System Bridge temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
 ## Development
 
