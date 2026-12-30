@@ -411,7 +411,7 @@ Schema and sign conventions were checked against [Home Assistant’s Energy type
 ```yaml
 vehicle:
   name: Accord
-  lock: lock.my_car              # padlock on the car
+  lock: lock.my_car              # padlock floating above the car
   model:
     style: 3d                    # a 2023+ Honda Accord in 3D; leave out for the flat drawing
     color: "#254256"

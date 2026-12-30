@@ -93,8 +93,8 @@ export class VehicleModel {
   private lock=el('span','vehicle-lock');private lockIcon=icon('mdi:lock');private exhaust=el('span','vehicle-exhaust');
   private car?:Car3D;private canvas?:HTMLCanvasElement;private state:CarState={};private signs:CarSigns={lights:false,running:false};private drawn='';private queued=0;
   constructor(color?:string,solid=false){
-    this.element.className='vehicle-model-box';this.element.innerHTML=draw(color);this.lock.append(this.lockIcon);this.exhaust.append(el('i'),el('i'),el('i'));this.element.append(this.exhaust,this.lock);
-    this.place({x:28.5,y:43},{x:50,y:95});
+    this.element.className='vehicle-model-box';this.element.innerHTML=draw(color);this.lock.append(el('i'),this.lockIcon);this.exhaust.append(el('i'),el('i'),el('i'));this.element.append(this.exhaust,this.lock);
+    this.place({x:50,y:52},{x:50,y:95});
     if(solid)loadCar(paint(color).mid).then(car=>{this.car=car;this.canvas=el('canvas','vehicle-3d');this.canvas.setAttribute('aria-hidden','true');this.redraw();}).catch(err=>console.warn('Flat White v2: 3D car not available, showing the flat one.',err));
   }
   private place(lock:{x:number;y:number},exhaust:{x:number;y:number}){for(const [node,at] of [[this.lock,lock],[this.exhaust,exhaust]] as const){node.style.left=`${at.x}%`;node.style.top=`${at.y}%`;}}

@@ -59,7 +59,7 @@ async function build(url,color){
  for(const s of [1,-1]){const q=new T.Sprite(new T.SpriteMaterial({map:gt,transparent:true,depthWrite:false,toneMapped:false}));q.scale.set(.85,.5,1);q.position.set(U(-31.5),yy(15.3),z0+s*25*S);q.visible=false;car.add(q);beams.push(q);}
  // Seen only by the outline pass: the front wheel wells, through which a door's edge would show.
  const wells=[1,-1].map(s=>{const m=new T.Mesh(new T.CircleGeometry(.43,32),std('#000'));m.position.set(U(0),full.min.y+.34,z0+s*.9);m.visible=false;car.add(m);return m;});
- return {car,parts,wins,beams,wells,lamp,tail,glass,stripe,ctr:V(c0.x,full.min.y,c0.z),anchors:{lock:V(U(47),yy(21),full.max.z-.12),exhaust:V(full.max.x+.12,full.min.y+.3,z0+.55)}};
+ return {car,parts,wins,beams,wells,lamp,tail,glass,stripe,ctr:V(c0.x,full.min.y,c0.z),anchors:{lock:V(U(57),full.max.y,c0.z),exhaust:V(full.max.x+.12,full.min.y+.3,z0+.55)}};
 }
 
 export class Car3D {
