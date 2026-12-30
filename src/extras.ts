@@ -1,3 +1,4 @@
+import {openGraph} from './history-popup';
 import {PurifierModel,AIR_COLORS} from './purifier-model';
 import {CAR_PARTS,VehicleModel,type CarPart,type CarState} from './vehicle-model';
 import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,type Hass,type Entity} from './types';
@@ -35,9 +36,9 @@ export function openingsText(hass:Hass,all:Opening[],closed='Everything closed')
 export interface ExtraSection {readonly element:HTMLElement;data:Hass;}
 type Run=(key:string,domain:string,service:string,data:Record<string,unknown>)=>void;
 
-function readings(list:Reading[],host:HTMLElement,tappable:boolean){
+function readings(list:Reading[],host:HTMLElement,device:string){
   const grid=el('div','extra-readings');
-  const items=list.map(r=>{const box=el(tappable?'button':'div','extra-reading') as HTMLElement;if(tappable){(box as HTMLButtonElement).type='button';box.addEventListener('click',()=>moreInfo(host,r.entity));}const value=el('span','extra-value');box.append(value,el('span','extra-label',r.name));grid.append(box);return {r,value};});
+  const items=list.map(r=>{const box=el('button','extra-reading');box.type='button';box.addEventListener('click',()=>openGraph(host,{entity:r.entity,name:r.name,device,digits:r.digits}));const value=el('span','extra-value');box.append(value,el('span','extra-label',r.name));grid.append(box);return {r,value};});
   return {grid,update:(hass:Hass)=>{for(const i of items)setText(i.value,readingText(hass.states[i.r.entity],i.r.digits,hass.locale?.language));}};
 }
 
@@ -48,7 +49,7 @@ export class PurifierSection implements ExtraSection {
     const id=c.entity;this.toggle=button(`Turn ${c.name} on`,'mdi:air-purifier',()=>run(id,'fan',this.hass?.states[id]?.state==='on'?'turn_off':'turn_on',{entity_id:id}),'power-toggle');
     const top=el('div','tile-top');top.append(this.toggle,this.state);const label=el('button','device-name',c.name);label.addEventListener('click',()=>moreInfo(this.element,id));
     const m=c.model;/* What the model's side shows large isn't repeated below it. */
-    this.values=readings((c.readings||[]).filter(r=>!m||r.entity!==m.air_quality&&r.entity!==m.filter),this.element,true);
+    this.values=readings((c.readings||[]).filter(r=>!m||r.entity!==m.air_quality&&r.entity!==m.filter),this.element,c.name);
     const track=el('div','brightness');this.range.type='range';this.range.min='0';this.range.max='100';setAttr(this.range,'aria-label',`${c.name} fan speed`);
     /* Sent on release: run() drops calls while one is pending, so a stream of drag values could lose the last one. */
     this.range.addEventListener('input',()=>setText(this.state,`${this.range.value}%`));this.range.addEventListener('change',()=>run(id,'fan','set_percentage',{entity_id:id,percentage:Number(this.range.value)}));track.append(this.range);
@@ -56,7 +57,7 @@ export class PurifierSection implements ExtraSection {
     this.chips=(c.switches||[]).map(s=>({id:s.entity,b:button(s.name,s.icon||'mdi:power',()=>run(s.entity,s.entity.split('.')[0],this.hass?.states[s.entity]?.state==='on'?'turn_off':'turn_on',{entity_id:s.entity}),'climate-mode')}));this.modes.setAttribute('role','group');setAttr(this.modes,'aria-label',`${c.name} mode`);
     if(m){
       this.model=new PurifierModel(m.motion!==false);this.element.classList.add('has-purifier');
-      const fact=(id:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,id));b.append(value,el('span','extra-label',name),extra);return b;};
+      const fact=(id:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>openGraph(this.element,{entity:id,name,device:c.name}));b.append(value,el('span','extra-label',name),extra);return b;};
       const facts=el('div','purifier-facts'),id=el('div','vehicle-id');id.append(label,this.state);facts.append(id);
       if(m.air_quality){const b=fact(m.air_quality,'Air quality',this.air,this.airWord);b.classList.add('large');facts.append(b);}
       if(m.filter){const bar=el('span','extra-gauge');bar.append(this.filterBar);facts.append(fact(m.filter,'Filter left',this.filter,bar));}
@@ -97,8 +98,8 @@ export class VehicleSection implements ExtraSection {
   constructor(private c:VehicleConfig){
     this.badge.append(icon('mdi:car'));const top=el('div','tile-top');top.append(this.badge,this.lock);
     if(c.refresh){this.refresh=button(`Refresh ${c.name}`,'mdi:refresh',()=>void this.ask(),'room-toggle vehicle-refresh');const side=el('div','vehicle-side');side.append(this.lock,this.refresh);top.append(side);}
-    const gauge=el('div','extra-gauge');gauge.append(this.fuel);const line=el('div','vehicle-line');const a=el('div'),b=el('div');a.append(this.fuelText,el('span','extra-label','Fuel'));b.append(this.rangeText,el('span','extra-label','Range'));if(c.fuel)line.append(a);if(c.range)line.append(b);
-    this.values=readings(c.readings||[],this.element,false);
+    const gauge=el('div','extra-gauge');gauge.append(this.fuel);const line=el('div','vehicle-line');const fact=(entity:string|undefined,name:string)=>{const f=el('button');f.type='button';f.addEventListener('click',()=>openGraph(this.element,{entity:entity||'',name,device:c.name}));return f;};const a=fact(c.fuel,'Fuel'),b=fact(c.range,'Range');a.append(this.fuelText,el('span','extra-label','Fuel'));b.append(this.rangeText,el('span','extra-label','Range'));if(c.fuel)line.append(a);if(c.range)line.append(b);
+    this.values=readings(c.readings||[],this.element,c.name);
     if(c.model){
       this.model=new VehicleModel(c.model.color,c.model.style==='3d');this.element.classList.add('has-model');if(c.fuel)a.append(gauge);
       const id=el('div','vehicle-id');this.running.append(icon('mdi:engine'),el('span','','Engine on'));id.append(el('div','device-name',c.name),this.lock,this.running);const facts=el('div','vehicle-facts');facts.append(id,line);const row=el('div','vehicle-row');row.append(facts,this.model.element);this.element.append(top,row);

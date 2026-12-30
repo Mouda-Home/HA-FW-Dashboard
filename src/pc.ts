@@ -1,6 +1,7 @@
 import {readingText,type ExtraSection,type Reading} from './extras';
+import {openGraph} from './history-popup';
 import {PcModel} from './pc-model';
-import {button,connected,el,icon,moreInfo,setAttr,setText,type Entity,type Hass} from './types';
+import {button,connected,el,icon,setAttr,setText,type Entity,type Hass} from './types';
 
 /** `warn`: the value turns red from this number up. */
 export interface PcReading extends Reading {warn?:number;}
@@ -42,11 +43,11 @@ export class PcSection implements ExtraSection {
   constructor(private c:PcConfig,private run:Run){
     const badge=el('span','power-toggle static');badge.append(icon('mdi:desktop-tower'));const top=el('div','tile-top');top.append(badge);
     const id=el('div','vehicle-id');id.append(el('div','device-name',c.name),this.state);const facts=el('div','purifier-facts');facts.append(id);
-    const fact=(entity:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,entity));b.append(value,el('span','extra-label',name),extra);facts.append(b);this.facts.push(b);return b;};
+    const fact=(entity:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>openGraph(this.element,{entity,name,device:c.name,celsius:entity===c.temperature}));b.append(value,el('span','extra-label',name),extra);facts.append(b);this.facts.push(b);return b;};
     if(c.temperature)fact(c.temperature,'Graphics card',this.temp,this.word).classList.add('large');
     if(c.memory){const bar=el('span','extra-gauge');bar.append(this.memoryBar);fact(c.memory,'Memory used',this.memory,bar);}
     this.model=new PcModel(c.motion!==false);const row=el('div','purifier-row');row.append(facts,this.model.element);
-    this.values=(c.readings||[]).map(r=>{const b=el('button','extra-reading');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,r.entity));const value=el('span','extra-value');b.append(value,el('span','extra-label',r.name));this.grid.append(b);return {r,value};});
+    this.values=(c.readings||[]).map(r=>{const b=el('button','extra-reading');b.type='button';b.addEventListener('click',()=>openGraph(this.element,{entity:r.entity,name:r.name,device:c.name,digits:r.digits}));const value=el('span','extra-value');b.append(value,el('span','extra-label',r.name));this.grid.append(b);return {r,value};});
     this.actions.setAttribute('role','group');setAttr(this.actions,'aria-label',`${c.name} power`);
     for(const [entity,label,confirm] of [[c.sleep,'Sleep',true],[c.lock,'Lock',false],[c.restart,'Restart',true],[c.wake,'Wake',false]] as const)if(entity){
       const b=el('button','climate-mode text-mode',label);b.type='button';b.addEventListener('click',()=>this.press(entity));this.buttons.push({id:entity,label,wake:label==='Wake',confirm,b});this.actions.append(b);

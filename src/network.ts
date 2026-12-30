@@ -1,6 +1,7 @@
 import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
-import { speedtestReading } from './speedtest';
+import { MAX_PING_MS, speedtestReading } from './speedtest';
 import { el, icon, moreInfo, setText, type Hass, type Entity } from './types';
+import { openGraph } from './history-popup';
 import css from './network.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
 
@@ -104,7 +105,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     for (const [key, label, glyph, unit] of [['download', 'Download', 'mdi:arrow-down', 'Mb/s'], ['upload', 'Upload', 'mdi:arrow-up', 'Mb/s'], ['ping', 'Ping', 'mdi:timer-outline', 'ms']] as const) {
       const b = el('button', 'reading');
       (b as HTMLButtonElement).type = 'button';
-      b.addEventListener('click', () => moreInfo(this, `sensor.${this.config.speedtest}_${key}`));
+      b.addEventListener('click', () => openGraph(this, { entity: `sensor.${this.config.speedtest}_${key}`, name: label, device: 'Speed test', limit: key === 'ping' ? MAX_PING_MS : undefined }));
       const l = el('span', 'reading-label');
       l.append(icon(glyph), el('span', '', label));
       this.nodes[`${key}Value`] = el('span', 'reading-value');
