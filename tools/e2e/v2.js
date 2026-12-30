@@ -22,12 +22,20 @@ const devices={};const server=new URLSearchParams(location.search).get('server')
 // A computer. ?pc=game, hot or off shows it busy, too hot or asleep.
 {const q=new URLSearchParams(location.search).get('pc')||'idle';const v={idle:[27,52,720,2,4,.56,.03],game:[68,81,5,97,46,38.4,4.1],hot:[85,84,5,99,58,41,5]}[q];
 [['temp','°C'],['mem','%'],['idle','s'],['gpu','%'],['cpu','%'],['down','Mbit/s'],['up','Mbit/s']].forEach(([k,unit],i)=>add('sensor.pc_'+k,v?String(v[i]):'unavailable',{unit_of_measurement:unit},'office'));add('sensor.pc_c',v?'71':'unavailable',{unit_of_measurement:'%'});add('sensor.pc_d',v?'92':'unavailable',{unit_of_measurement:'%'});for(const b of ['sleep','lock','restart'])add('button.pc_'+b,v?'unknown':'unavailable');add('button.pc_wake','unknown');}
+// An invented day for the 24-hour graphs, ending at the current value. ?history=none, slow or fail shows the other cases.
+const history=async id=>{
+  const kind=new URLSearchParams(location.search).get('history');if(kind==='none')return {};if(kind==='fail')throw new Error('fail');if(kind==='slow')await new Promise(()=>{});
+  const e=states[id],climate=id.startsWith('climate.'),now=Number(climate?e.attributes.current_temperature:e.state),end=Date.now(),rows=[];const wave=(h,at,w)=>Math.exp(-(((h-at)/w)**2));let seed=7;const noise=()=>(seed=seed*16807%2147483647)/2147483647-.5;
+  const [every,shape]={'sensor.pc_temp':[1,h=>noise()*2+(h>7&&h<10.5?38+noise()*6:0)+wave(h,17,1)*12],'sensor.aqi':[4,h=>wave(h,6,.7)*46+wave(h,18.5,1)*22+noise()*3],'sensor.temp':[12,h=>-3.5*wave(h,12,4)+noise()*.3]}[id]||[10,h=>climate?-4*wave(h,12,4):now*.08*Math.sin(h/3)+noise()*now*.04];
+  for(let t=end-864e5;t<end;t+=every*6e4){const h=(t-end+864e5)/36e5;const off=id.startsWith('sensor.pc_')&&h>11&&h<15.5;const v=(now+shape(h)-shape(24)).toFixed(id==='sensor.temp'?1:id==='sensor.voc'?3:0);rows.push(climate?{s:e.state,a:{current_temperature:Number(v)},lu:t/1000}:{s:off?'unavailable':String(Math.max(0,v)),lu:t/1000});}
+  return {[id]:rows};
+};
 // Music. ?music=0, 1 or 2 plays a song with an invented cover on the room speakers.
 const COVERS=[['Neon Harbor','The Night Ferries',['#14062e','#ff2e88','#19c3ff']],['Slow Orchard','Marigold Lane',['#f3d9a4','#e8742c','#3f7a4a']],['Paper Moons','Ada & the Tides',['#101820','#2a9d8f','#e9c46a']]];
 const songFor=i=>{const [title,artist,[bg,a,b]]=COVERS[i];return {media_title:title,media_artist:artist,media_content_type:'music',entity_picture:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="${bg}"/><circle cx="190" cy="120" r="82" fill="${a}"/><path d="M0 210q75-50 150 0t150 0v90H0z" fill="${b}"/></svg>`)};};
 window.songFor=songFor;{const m=new URLSearchParams(location.search).get('music');if(m)Object.assign(states['media_player.s0'],{state:'playing',attributes:{...states['media_player.s0'].attributes,volume_level:.35,...songFor(m)}});}
 const calls=[];window.calls=calls;
-const hass={states,entities,devices,areas,floors:{},user:{name:'M',is_admin:true},locale:{language:'en-US'},themes:{darkMode:true},connection:{connected:true},callWS:async()=>({}),callService:async(d,s,x)=>{calls.push([d,s,x]);}};
+const hass={states,entities,devices,areas,floors:{},user:{name:'M',is_admin:true},locale:{language:'en-US'},themes:{darkMode:true},connection:{connected:true},callWS:async m=>m.type==='history/history_during_period'?history(m.entity_ids[0]):({}),callService:async(d,s,x)=>{calls.push([d,s,x]);}};
 const swing=k=>[{entity:`switch.${k}_v`,name:'Vertical swing',icon:'mdi:arrow-up-down'},{entity:`switch.${k}_h`,name:'Horizontal swing',icon:'mdi:arrow-left-right'},{entity:`switch.${k}_eco`,name:'Eco mode',icon:'mdi:leaf'}];
 const card=document.createElement('flatwhite-v2-home-card');
 card.setConfig({rooms:[['living_room','Living Room','mdi:sofa-outline'],['bedroom','Bedroom','mdi:bed-outline'],['office','Office','mdi:desk'],['outdoor','Outdoor','mdi:flower-outline']].map(([id,name,icon])=>({id,name,icon})),effects:'reduced',climate:[{entity:'climate.down',name:'Downstairs HVAC',room:'living_room',fan:'select.down_fan',switches:swing('down')},{entity:'climate.up',name:'Upstairs HVAC',room:'bedroom',fan:'select.up_fan',switches:swing('up')}],
