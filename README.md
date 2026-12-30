@@ -2,7 +2,9 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
+> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, `server`, and `doorbell`.
+>
+> `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture.
 
