@@ -1,0 +1,43 @@
+:host { display: contents; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+dialog {
+  width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px);
+  margin: auto; padding: 22px 24px 20px; border: 0; border-radius: 28px; overflow: auto;
+  color: var(--fg); font-family: inherit; box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
+}
+dialog.light { background: var(--surface); --surface: #f6efe8; --series: #0a6cdf; }
+dialog.dark { background: var(--surface); --surface: #2b201a; --series: #4a94f0; }
+dialog::backdrop { background: rgba(10, 7, 5, .6); }
+header { display: flex; align-items: flex-start; gap: 14px; }
+.titles { flex: 1; min-width: 0; }
+h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+p { margin: 0; }
+.device { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--muted); }
+button { font: inherit; border: 0; border-radius: 999px; cursor: pointer; }
+.close { flex: none; min-height: 48px; padding: 0 22px; font-size: 15px; font-weight: 650; color: var(--primary-fg); background: var(--primary); }
+.now { margin: 6px 0 10px; font-size: 48px; line-height: 1.1; font-weight: 650; letter-spacing: -.035em; }
+/* The height is kept while loading, so nothing jumps when the line arrives. */
+.plot { position: relative; height: 260px; border-radius: 12px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.plot.empty { pointer-events: none; }
+.message { height: 0; position: relative; top: -145px; text-align: center; font-size: 15px; font-weight: 600; color: var(--muted); }
+svg { display: block; }
+.grid { stroke: var(--track); }
+.axis { fill: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.band { fill: var(--series); opacity: .16; }
+.line { fill: none; stroke: var(--series); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.cross { stroke: var(--muted); stroke-width: 1; }
+.tip { position: absolute; top: -8px; transform: translateX(-50%); display: grid; justify-items: center; padding: 7px 14px; border-radius: 14px; white-space: nowrap; pointer-events: none; color: var(--primary-fg); background: var(--primary); font-size: 12px; font-weight: 600; }
+.tip strong { font-size: 17px; font-weight: 650; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 80px; margin-top: 12px; }
+.stat { display: grid; gap: 2px; align-content: start; padding: 10px 14px; border-radius: 18px; background: var(--track); }
+.stat-value { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+.stat-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.more { display: block; min-height: 44px; margin: 8px auto -8px; padding: 0 18px; font-size: 14px; font-weight: 650; color: var(--muted); background: transparent; }
+:is(button, .plot):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none; }
+@media (max-width: 480px) { dialog { padding: 18px 16px 14px; } .now { font-size: 40px; } .stat { padding: 10px; } .stat-value { font-size: 17px; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: graph-in .25s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes graph-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+}

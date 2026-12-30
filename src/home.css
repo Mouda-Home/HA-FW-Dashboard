@@ -92,6 +92,38 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @keyframes wx-breathe { from { transform: scale(1); } to { transform: scale(1.09); } }
 @keyframes wx-flash { 0%, 93% { opacity: 0; } 94.5% { opacity: .5; } 96% { opacity: .15; } 97% { opacity: .35; } 100% { opacity: 0; } }
 
+/* New Year's Eve (new-year.ts). Fireworks are pictures that only move, scale and fade, like the weather. */
+.backdrop-view > .bd-fireworks { opacity: 1; overflow: hidden; pointer-events: none; }
+.fw-shell { position: absolute; width: 0; height: 0; scale: var(--fw-size, 1); opacity: .85; }
+@media (max-width: 760px) { .fw-shell { scale: calc(var(--fw-size, 1) * .55); } }
+.fw-burst { position: absolute; left: -240px; top: -240px; width: 480px; height: 480px; }
+.fw-trail { position: absolute; left: -2px; top: 0; width: 4px; height: 90px; border-radius: 2px; background: linear-gradient(180deg, var(--fw-color), transparent); opacity: 0; }
+.light .bd-fireworks { filter: saturate(1.6) brightness(.78); }
+.ny-countdown { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 auto; }
+.ny-label { font-size: 15px; font-weight: 600; color: var(--muted); }
+.ny-time { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--active); }
+.ny-large { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.ny-view { position: sticky; top: 0; height: min(100dvh, 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; color: #fff4d6; text-shadow: 0 4px 40px rgba(0, 0, 0, .75), 0 0 12px rgba(0, 0, 0, .55); }
+.ny-view:not(:empty) { background: radial-gradient(60% 60% at 50% 50%, rgba(8, 8, 18, .72), rgba(8, 8, 18, .3)); }
+.ny-number { font-size: min(60vh, 60vw); line-height: 1; font-weight: 700; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.ny-title { font-size: min(13vw, 120px); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; }
+.ny-year { font-size: min(26vw, 260px); line-height: 1; font-weight: 700; letter-spacing: -.05em; color: #ffc457; }
+@media (prefers-reduced-motion: no-preference) {
+  .fw-trail { animation: fw-rise var(--fw-time) var(--fw-wait) cubic-bezier(.2, .7, .4, 1) infinite backwards; }
+  .fw-burst { animation: fw-burst var(--fw-time) var(--fw-wait) linear infinite backwards; }
+  .ny-number { animation: ny-number 1s cubic-bezier(.16, 1, .3, 1) both; }
+  .ny-title, .ny-year { animation: ny-title 12s cubic-bezier(.16, 1, .3, 1) both; }
+}
+@keyframes fw-rise { 0% { transform: translateY(70vh); opacity: 0; } 4% { opacity: .9; } 20% { transform: none; opacity: .8; } 23%, 100% { transform: none; opacity: 0; } }
+@keyframes fw-burst {
+  0%, 20% { transform: scale(.03); opacity: 0; animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
+  21% { opacity: 1; animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
+  48% { transform: scale(1); opacity: 1; animation-timing-function: ease-in; }
+  78%, 100% { transform: translateY(46px) scale(1.06); opacity: 0; }
+}
+@keyframes ny-number { from { transform: scale(1.5); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } to { transform: scale(.94); opacity: .25; } }
+@keyframes ny-title { from { transform: scale(.7); opacity: 0; } 8%, 88% { transform: none; opacity: 1; } to { opacity: 0; } }
+
 /* ---------- Shared glass for shell elements (same recipe as glass.css) ---------- */
 .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact {
   position: relative;
@@ -276,6 +308,8 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 .climate-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .climate-tile { gap: 0; }
 .climate-room, .climate-now { font-size: 12px; font-weight: 600; color: var(--muted); padding-top: 3px; font-variant-numeric: tabular-nums; }
+button.climate-now { justify-self: start; align-self: flex-start; border: 0; padding: 3px 0 0; position: relative; background: none; font-family: inherit; }
+button.climate-now::after { content: ''; position: absolute; inset: -16px -24px -10px -12px; }
 .climate-modes { display: flex; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
 .climate-mode { flex: 1; min-width: 0; height: 34px; border: 0; border-radius: 999px; display: grid; place-items: center; color: var(--muted); background: transparent; }
 .climate-mode ha-icon { --mdc-icon-size: 18px; }
@@ -647,7 +681,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 @media (prefers-reduced-motion: no-preference) { .vehicle-refresh.busy ha-icon { animation: vehicle-refresh 1.2s linear infinite; } }
 @keyframes vehicle-refresh { to { transform: rotate(360deg); } }
 .vehicle-line { display: flex; gap: 32px; margin-top: 14px; }
-.vehicle-line > div { display: grid; }
+.vehicle-line > button { display: grid; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; }
 .vehicle-line .extra-value { font-size: 28px; }
 .extra-gauge { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin-top: 12px; }
 .extra-gauge-fill { height: 100%; border-radius: inherit; background: var(--ok); }

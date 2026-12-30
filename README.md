@@ -6,6 +6,8 @@
 >
 > `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
+> Tap a number to see its last 24 hours: the purifier's readings, the computer's, the car's, the speed test's and the room temperature on a climate tile. The line is a smoothed average and the faint band reaches the lowest and highest readings. It reads Home Assistant's own history, so an entity left out of the recorder has nothing to show.
+>
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture.
 
 <p align="center">
@@ -91,6 +93,7 @@ Flatwhite is the opposite trade:
 
 **How it feels**
 - Controls answer the moment you touch them, and sliders drive the device while you drag.
+- **New Year's Eve**: a countdown from 6 PM on December 31, the last ten seconds large, then fireworks behind the cards for 15 minutes. It follows each screen's own clock; the gear can rehearse it from December 26, and `new_year: false` turns it off.
 - Light by day and dark after sunset (or always one, from the gear), four backdrops (one follows the weather outside), and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
 - Follows Reduce motion, Reduce transparency and Increase contrast. Missing entities hide their card; missing photos fall back to icons.
 - **Works with no setup**: rooms, lights, speakers and appliances come from your Home Assistant areas and integrations.
