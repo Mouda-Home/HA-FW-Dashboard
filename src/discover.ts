@@ -113,8 +113,9 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection,options:DiscoverOpt
   if(climate.length)out.climate=climate;
   // A thermometer per room. One on its own device wins over the reading an air conditioner reports about itself.
   const climateDevices=new Set(climate.map(c=>reg[c.entity]?.device_id).filter(Boolean));
+  // System Bridge reports how hot a computer's parts are, not the room it stands in.
   const temperatures:Record<string,string>={};
-  const thermometers=ids.filter(id=>id.startsWith('sensor.')&&visible(id)&&hass.states[id]?.attributes.device_class==='temperature'&&/°[CF]/.test(String(hass.states[id]?.attributes.unit_of_measurement||''))).sort((a,b)=>Number(climateDevices.has(reg[a]?.device_id))-Number(climateDevices.has(reg[b]?.device_id)));
+  const thermometers=ids.filter(id=>id.startsWith('sensor.')&&visible(id)&&hass.states[id]?.attributes.device_class==='temperature'&&reg[id]?.platform!=='system_bridge'&&/°[CF]/.test(String(hass.states[id]?.attributes.unit_of_measurement||''))).sort((a,b)=>Number(climateDevices.has(reg[a]?.device_id))-Number(climateDevices.has(reg[b]?.device_id)));
   for(const id of thermometers){const room=areaOf(id);if(room&&!temperatures[room])temperatures[room]=id;}
   if(Object.keys(temperatures).length)out.temperatures=temperatures;
   out.tv=media.find(m=>hass.states[m.entity]?.attributes.device_class==='tv')?.entity;

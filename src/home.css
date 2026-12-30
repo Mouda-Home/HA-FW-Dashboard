@@ -719,6 +719,22 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .has-purifier .extra-reading { padding: 10px 9px; }
 @container (max-width: 480px) { .has-purifier .extra-readings { grid-template-columns: 1fr 1fr; } }
 .has-purifier .extra-reading .extra-value { font-size: 14px; white-space: nowrap; }
+/* A computer: the purifier's layout with a wider model. */
+.pc-card.on { --active: #5e5ce6; --active-fg: #fff; --glow: rgba(94, 92, 230, .45); }
+.light-tile.pc-card.on { background: linear-gradient(165deg, rgba(128, 124, 255, .32) 0%, rgba(128, 124, 255, .07) 58%, transparent 100%), var(--glass-strong); }
+.light-tile.pc-card.on::after { background: radial-gradient(160px circle at 41px 41px, rgba(140, 136, 255, .55), transparent 70%); }
+.pc-card.on .static { color: var(--active-fg); background: var(--active); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 8px 22px -8px var(--glow); }
+.pc-card .purifier-row { min-height: 350px; }
+.pc-card .vehicle-id .device-state { white-space: nowrap; }
+.pc-model { position: absolute; right: -38px; top: -10px; width: 364px; pointer-events: none; }
+.pc-model > * { display: block; width: 100%; aspect-ratio: 1; }
+.pc-flat .glow { fill: var(--heat); opacity: .35; }
+.pc-flat .screen { stroke: var(--heat); }
+.has-purifier.pc-card .extra-readings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pc-card .climate-mode { height: 38px; font-size: 14px; color: var(--fg); }
+.pc-card .climate-mode.selected { color: var(--active-fg); }
+.pc-card [hidden] { display: none; }
+@container (max-width: 480px) { .pc-model { right: -34px; top: 26px; width: min(286px, 78cqi); } .pc-card .extra-gauge { max-width: 116px; } }
 /* Climate comes first, under the weather and rooms, and its tiles share the full width. */
 .bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
 .climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
