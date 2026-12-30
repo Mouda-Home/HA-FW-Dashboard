@@ -1,6 +1,9 @@
-import {describe,expect,test} from 'bun:test';
+import {afterAll,describe,expect,test} from 'bun:test';
+import {GlobalRegistrator} from '@happy-dom/global-registrator';
+GlobalRegistrator.register({url:'http://localhost/'});
+afterAll(()=>GlobalRegistrator.unregister());
 import {climateStatus,hvacMode,roomTemperature,stepTarget,tileMode} from '../src/climate';
-import {discover} from '../src/discover';
+const {discover}=await import('../src/discover');
 import type {Entity,Hass} from '../src/types';
 
 const ac=(state:string,attributes:Record<string,any>={}):Entity=>({entity_id:'climate.bedroom',state,attributes:{hvac_modes:['off','heat','cool','heat_cool'],min_temp:16,max_temp:30,target_temp_step:0.5,...attributes}});
