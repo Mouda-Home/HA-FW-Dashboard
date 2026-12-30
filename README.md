@@ -2,7 +2,7 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier`, `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
+> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
 >
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture.
 
@@ -423,6 +423,24 @@ vehicle:
 ```
 
 The 3D car lives in `dist/vehicle-3d.js` and `dist/accord.glb`, loaded only when used. If either can't load, the flat drawing stays.
+
+## Purifier model
+
+`purifier.model` shows a Dyson tower purifier in 3D on its card, following the real one: air streams grow with the fan speed and leave the front or the back, the head swings while it oscillates, the glow takes the air quality's color, the display dims at night, and the filter section turns orange at 10% or less. Every key is optional.
+
+```yaml
+purifier:
+  entity: fan.purifier
+  name: Purifier
+  model:
+    air_quality: sensor.purifier_air_quality_index      # shown large, beside the model
+    category: sensor.purifier_air_quality_category      # good, fair, poor, very_poor, extremely_poor or severe
+    filter: sensor.purifier_hepa_filter_life            # percent left
+    night: switch.purifier_night_mode
+    motion: true                                        # false keeps to still pictures
+```
+
+The swing is timed by the card, because the purifier reports only that it oscillates and how far, not where it points. It moves only while the purifier is on and the card is in view, and holds still under reduced motion or on a device that draws it too slowly. It is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
 ## Development
 

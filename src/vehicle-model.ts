@@ -82,7 +82,7 @@ function draw(color?:string){
 interface Car3D {at(name:'lock'|'exhaust'):{x:number;y:number};draw(canvas:HTMLCanvasElement,state:CarState,lights:boolean,warn:string,width:number):void;}
 export interface CarSigns {lights:boolean;/** `undefined`: not known, so nothing is shown. */locked?:boolean;running:boolean;}
 /** Beside this file, with its version query so that an update never pairs old and new files. */
-const beside=(name:string)=>{const u=new URL(name,import.meta.url);u.search=new URL(import.meta.url).search;return u.href;};
+export const beside=(name:string)=>{const u=new URL(name,import.meta.url);u.search=new URL(import.meta.url).search;return u.href;};
 /** One per colour, kept while the page is open: changing room rebuilds the card. */
 const cars=new Map<string,Promise<Car3D>>();
 function loadCar(color:string){let car=cars.get(color);if(!car){const url=beside('vehicle-3d.js');car=(import(url) as Promise<{Car3D:{load(url:string,color:string):Promise<Car3D>}}>).then(m=>m.Car3D.load(beside('accord.glb'),color));cars.set(color,car);car.catch(()=>cars.delete(color));}return car;}
