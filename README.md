@@ -2,7 +2,7 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, `server`, `pc` (a computer in 3D, described below), and `doorbell`.
+> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` and an optional 3D `model` on each `climate` entry (described below), `server`, `pc` (a computer in 3D, described below), and `doorbell`.
 >
 > `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
@@ -432,6 +432,24 @@ vehicle:
 ```
 
 The 3D car lives in `dist/vehicle-3d.js` and `dist/accord.glb`, loaded only when used. If either can't load, the flat drawing stays.
+
+## Mini split model
+
+`model` on a `climate` entry shows a wall mini split in 3D on its tile, following the real one: blue air for cooling, orange for heating, pale for drying and fan only. It flows faster, further and thicker with the fan speed, and the louvers move while swing is on. The unit's display shows the target. Every key is optional; `model: {}` is enough when the climate entity itself reports its fan and swing.
+
+```yaml
+climate:
+  - entity: climate.bedroom_ac
+    name: AC
+    room: bedroom
+    fan: select.bedroom_ac_fan_speed
+    model:
+      vertical_swing: switch.bedroom_ac_vertical_swing      # up and down
+      horizontal_swing: switch.bedroom_ac_horizontal_swing  # left and right
+      motion: true                                          # false for still pictures
+```
+
+The swing is timed by the card, because units report only that they swing, not where the louvers point. An Auto fan is drawn at medium speed. In Auto mode, a unit that doesn't say what it is doing gets blue or orange air by comparing the room with the target. It moves only while the unit is on and the tile is in view. It is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
 ## Purifier model
 

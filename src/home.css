@@ -808,6 +808,19 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .pc-card .climate-mode { height: 38px; font-size: 14px; color: var(--fg); }
 .pc-card .climate-mode.selected { color: var(--active-fg); }
 .pc-card [hidden] { display: none; }
+/* A mini split in 3D: name and temperature on the left, the unit and its air on the right. */
+.has-split .tile-top { position: relative; z-index: 2; width: fit-content; margin-bottom: 0; }
+.split-row { position: relative; min-height: 176px; margin-top: -50px; }
+.split-facts { position: relative; z-index: 1; width: fit-content; max-width: 46%; padding-top: 64px; }
+.split-facts .device-name { margin: 0; }
+.split-facts .device-state { padding-top: 10px; text-align: left; }
+.split-model { position: absolute; right: -14px; top: -14px; width: min(66%, 330px); pointer-events: none; }
+.split-model > * { display: block; width: 100%; aspect-ratio: 8 / 7; }
+.split-3d { -webkit-mask: linear-gradient(90deg, transparent, #000 14%); mask: linear-gradient(90deg, transparent, #000 14%); }
+.split-flat .glow { fill: transparent; opacity: .3; }
+.split-model[data-tone="cool"] .glow { fill: #58b4ff; }
+.split-model[data-tone="heat"] .glow { fill: #ff9440; }
+.split-model:is([data-tone="dry"], [data-tone="fan"]) .glow { fill: #b8c6d2; }
 /* Climate comes first, under the weather and rooms, and its tiles share the full width. */
 .bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
 .climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
