@@ -1,3 +1,4 @@
+import {openGraph} from './history-popup';
 import {el,button,moreInfo,connected,setText,type Hass,type Entity} from './types';
 
 /** An air conditioner or heat pump (`climate.*`) and the room it is in. */
@@ -187,7 +188,9 @@ export class ClimateSection {
       const label = el('button', 'device-name', name);
       label.addEventListener('click', () => moreInfo(this.element, entity));
       const room = opts.roomName(config.room);
-      const now = el('div', 'climate-now');
+      const now = el('button', 'climate-now');
+      now.type = 'button';
+      now.addEventListener('click', () => openGraph(this.element, {entity, name: 'Room temperature', device: name, attribute: 'current_temperature', unit: '°', digits: 1}));
       const modes = el('div', 'climate-modes');
       modes.setAttribute('role', 'group');
       modes.setAttribute('aria-label', `${name} mode`);

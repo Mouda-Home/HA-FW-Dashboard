@@ -276,6 +276,8 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 .climate-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .climate-tile { gap: 0; }
 .climate-room, .climate-now { font-size: 12px; font-weight: 600; color: var(--muted); padding-top: 3px; font-variant-numeric: tabular-nums; }
+button.climate-now { justify-self: start; align-self: flex-start; border: 0; padding: 3px 0 0; position: relative; background: none; font-family: inherit; }
+button.climate-now::after { content: ''; position: absolute; inset: -16px -24px -10px -12px; }
 .climate-modes { display: flex; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
 .climate-mode { flex: 1; min-width: 0; height: 34px; border: 0; border-radius: 999px; display: grid; place-items: center; color: var(--muted); background: transparent; }
 .climate-mode ha-icon { --mdc-icon-size: 18px; }
@@ -630,7 +632,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 @media (prefers-reduced-motion: no-preference) { .vehicle-refresh.busy ha-icon { animation: vehicle-refresh 1.2s linear infinite; } }
 @keyframes vehicle-refresh { to { transform: rotate(360deg); } }
 .vehicle-line { display: flex; gap: 32px; margin-top: 14px; }
-.vehicle-line > div { display: grid; }
+.vehicle-line > button { display: grid; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; }
 .vehicle-line .extra-value { font-size: 28px; }
 .extra-gauge { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin-top: 12px; }
 .extra-gauge-fill { height: 100%; border-radius: inherit; background: var(--ok); }
