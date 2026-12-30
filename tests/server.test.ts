@@ -1,8 +1,9 @@
 import {afterAll,describe,expect,test} from 'bun:test';
+import {applyEdits,customiseYaml} from '../src/customise';
 import {GlobalRegistrator} from '@happy-dom/global-registrator';
 GlobalRegistrator.register({url:'http://localhost/'});
 afterAll(()=>GlobalRegistrator.unregister());
-const {ServerSection,findMonitors,serverText}=await import('../src/server');
+const {ServerSection,arrangeMonitors,findMonitors,serverText}=await import('../src/server');
 
 type M=[name:string,state:string,ms?:string,type?:string];
 function hass(list:M[]){
@@ -41,6 +42,16 @@ describe('server health',()=>{
     expect(s.element.classList.contains('down')).toBe(true);
     const tile=s.element.querySelector('.server-app');s.data={...h,states:{...h.states}};expect(s.element.querySelector('.server-app')).toBe(tile);
     s.data=hass([['Immich','up'],['Plex','up'],['Sonarr','up'],['Vault','up']]);expect(read().length).toBe(4);expect(s.element.classList.contains('down')).toBe(false);
+  });
+  test('a saved order comes first, the rest follow by name, and gone monitors are ignored',()=>{
+    const h=hass([['Immich','up'],['Plex','up'],['Glances','up']]);const names=(o?:string[])=>arrangeMonitors(findMonitors(h),o).map((m:any)=>m.name);
+    expect(names()).toEqual(['Glances','Immich','Plex']);expect(names(['sensor.gone_status','sensor.m1_status'])).toEqual(['Plex','Glances','Immich']);
+    const s=new ServerSection({},['sensor.m1_status']);s.data=h;expect(s.element.querySelector<HTMLElement>('.server-app')!.dataset.entity).toBe('sensor.m1_status');
+  });
+  test('the order is saved under customise and cleared when it is back to normal',()=>{
+    const base={type:'x',server:{}};const next=applyEdits(base,[{kind:'serverOrder',order:['sensor.b','sensor.a']}]);
+    expect(next).toEqual({...base,customise:{server:{order:['sensor.b','sensor.a']}}});expect(customiseYaml(next)).toContain('  server:\n    order:\n      - sensor.b');
+    expect(applyEdits(next,[{kind:'serverOrder',order:[]}])).toEqual(base);
   });
   test('tapping a tile opens its history',()=>{
     const s=new ServerSection({});s.data=hass([['Immich','up']]);let id='';s.element.addEventListener('hass-more-info',e=>id=(e as CustomEvent).detail.entityId);
