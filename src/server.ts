@@ -15,6 +15,8 @@ export function findMonitors(hass:Hass,items?:ServerConfig['items']):Monitor[]{
 }
 
 const STATES=['up','down','pending','maintenance'];
+/** `list` in the order saved from Customise; apps it doesn't name follow as they were. */
+export function arrangeMonitors(list:Monitor[],order:string[]=[]):Monitor[]{const at=(m:Monitor)=>{const i=order.indexOf(m.status);return i<0?order.length:i;};return [...list].sort((a,b)=>at(a)-at(b));}
 /** What the monitor says now, or `unknown` when nothing current is known. */
 const stateOf=(m:Monitor,hass:Hass)=>{const s=hass.states[m.status]?.state;return connected(hass)&&STATES.includes(s)?s:'unknown';};
 
@@ -29,13 +31,13 @@ export function serverText(list:Monitor[],hass:Hass):{text:string;level:'ok'|'do
 export class ServerSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card server-card');
   private state=el('div','device-state');private grid=el('div','server-apps');private tiles:{m:Monitor;tile:HTMLButtonElement;text:HTMLElement}[]=[];private key='';
-  constructor(private c:ServerConfig){
+  constructor(private c:ServerConfig,private order?:string[]){
     const badge=el('span','power-toggle static');badge.append(icon('mdi:server'));const titles=el('div','server-titles');titles.append(el('div','device-name',c.name||'Server'),this.state);
     const head=el('div','server-head');head.append(badge,titles);this.element.append(head,this.grid);
   }
   set data(hass:Hass){
-    const list=findMonitors(hass,this.c.items);const key=JSON.stringify(list);
-    if(key!==this.key){this.key=key;this.tiles=list.map(m=>{const tile=el('button','server-app');tile.type='button';tile.addEventListener('click',()=>moreInfo(this.element,m.status));const text=el('span','extra-label');const words=el('span','server-words');words.append(el('span','server-name',m.name),text);tile.append(el('span','server-dot'),words);return {m,tile,text};});this.grid.replaceChildren(...this.tiles.map(t=>t.tile));}
+    const list=arrangeMonitors(findMonitors(hass,this.c.items),this.order);const key=JSON.stringify(list);
+    if(key!==this.key){this.key=key;this.tiles=list.map(m=>{const tile=el('button','server-app');tile.type='button';tile.dataset.entity=m.status;tile.dataset.name=m.name;tile.addEventListener('click',()=>moreInfo(this.element,m.status));const text=el('span','extra-label');const words=el('span','server-words');words.append(el('span','server-name',m.name),text);tile.append(el('span','server-dot'),words);return {m,tile,text};});this.grid.replaceChildren(...this.tiles.map(t=>t.tile));}
     for(const {m,tile,text} of this.tiles){
       const s=stateOf(m,hass);if(tile.dataset.state!==s)tile.dataset.state=s;const raw=m.response?hass.states[m.response]?.state:undefined;const ms=raw&&Number.isFinite(Number(raw))?Math.round(Number(raw)):undefined;
       setText(text,s==='up'?(ms===undefined?'Running':`${ms.toLocaleString(hass.locale?.language)} ms`):s==='down'?'Down':s==='pending'?'Checking again':s==='maintenance'?'Maintenance':'No reading');

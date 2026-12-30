@@ -14,6 +14,8 @@ export type CustomiseConfig = {
   rooms?: { order?: string[]; hidden?: string[]; names?: Record<string, string>; icons?: Record<string, string> };
   overview?: { order?: CardKey[]; hidden?: CardKey[] };
   hidden_entities?: string[];
+  /** The server card's apps, by status sensor; apps not listed follow by name. */
+  server?: { order?: string[] };
 };
 export type Room = { id: string; name: string; icon: string };
 
@@ -52,6 +54,7 @@ export function withoutHidden<T extends { entity: string }>(items: T[], c?: Cust
 export type Edit =
   | { kind: 'roomOrder'; order: string[] }
   | { kind: 'overviewOrder'; order: CardKey[] }
+  | { kind: 'serverOrder'; order: string[] }
   | { kind: 'roomName'; id: string; name?: string }
   | { kind: 'roomIcon'; id: string; icon?: string }
   | { kind: 'hide'; list: 'rooms' | 'overview' | 'entities'; id: string; hidden: boolean }
@@ -90,6 +93,7 @@ export function applyEdits(card: Record<string, any>, edits: Edit[]): Record<str
   for (const e of edits) {
     if (e.kind === 'roomOrder') c.rooms = { ...c.rooms, order: [...e.order] };
     else if (e.kind === 'overviewOrder') c.overview = { ...c.overview, order: [...e.order] };
+    else if (e.kind === 'serverOrder') c.server = { ...c.server, order: [...e.order] };
     else if (e.kind === 'roomName') c.rooms = { ...c.rooms, names: setOrClear(c.rooms?.names, e.id, e.name) };
     else if (e.kind === 'roomIcon') c.rooms = { ...c.rooms, icons: setOrClear(c.rooms?.icons, e.id, e.icon) };
     else if (e.kind === 'hide') {

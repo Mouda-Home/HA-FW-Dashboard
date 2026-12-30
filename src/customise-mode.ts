@@ -38,7 +38,7 @@ export function dashboardPath(pathname: string): string | null {
  * Storage can be missing, blocked or full, so every access is guarded and a failure just means nothing is kept.
  */
 export const editsKey = (pathname: string) => `flatwhite-customise:${dashboardPath(pathname) ?? 'lovelace'}`;
-const EDIT_KINDS = new Set<Edit['kind']>(['roomOrder', 'overviewOrder', 'roomName', 'roomIcon', 'hide', 'place', 'lightsGrouping']);
+const EDIT_KINDS = new Set<Edit['kind']>(['roomOrder', 'overviewOrder', 'serverOrder', 'roomName', 'roomIcon', 'hide', 'place', 'lightsGrouping']);
 export function storeEdits(storage: Storage | undefined, key: string, edits: Edit[]) {
   try {
     if (edits.length) storage?.setItem(key, JSON.stringify(edits)); else storage?.removeItem(key);
@@ -112,6 +112,8 @@ export interface CustomiseView {
   overviewHidden: CardKey[];
   /** Lights and speakers left out. */
   hiddenEntities: string[];
+  /** The server card's status sensors in the order they have before any rearranging. */
+  serverApps?: string[];
   /** Whether the overview Lights card is grouped by room. */
   lightsGrouping?: 'room';
   /** Which room page shows an appliance: what's chosen now and where Flatwhite found it, as `placementState` gives. */
@@ -163,7 +165,7 @@ function blockDeviceTaps(page: HTMLElement) {
  * An order edit for `order`, or one that clears the saved order when `order` is the natural one (the rooms as
  * discovered or written in `rooms:`, or the overview's default), so putting things back leaves no `customise` behind.
  */
-export function orderEdit<K extends 'roomOrder' | 'overviewOrder'>(kind: K, order: Extract<Edit, { kind: K }>['order'], natural: readonly string[]): Extract<Edit, { kind: K }> {
+export function orderEdit<K extends 'roomOrder' | 'overviewOrder' | 'serverOrder'>(kind: K, order: Extract<Edit, { kind: K }>['order'], natural: readonly string[]): Extract<Edit, { kind: K }> {
   const same = order.length === natural.length && order.every((id, i) => id === natural[i]);
   return { kind, order: same ? [] : order } as Extract<Edit, { kind: K }>;
 }
@@ -260,6 +262,29 @@ function editCards(main: HTMLElement, view: CustomiseView) {
     layer.append(cover);
     covers.push([item, cover]);
   }
+  const apps = [...bento.querySelectorAll<HTMLElement>('.server-app[data-entity]')];
+  const ids = apps.map(a => a.dataset.entity!);
+  const arrange = (order: string[], focus?: string) => view.edit([orderEdit('serverOrder', order, view.serverApps ?? [])], focus);
+  const handles = apps.map((app, i) => {
+    const name = app.dataset.name || ids[i];
+    const handle = el('div', 'app-edit');
+    handle.dataset.id = ids[i];
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'button');
+    bindTranslation(handle, `${name}, ${i + 1} of ${ids.length}. Drag, or press an arrow key, to move it`, 'aria-label');
+    bindTranslation(handle, 'Drag to reorder', 'title');
+    handle.addEventListener('keydown', e => {
+      const to = i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0);
+      if (to === i) return;
+      e.preventDefault();
+      if (to >= 0 && to < ids.length) arrange(moveItem(ids, i, to), `.app-edit[data-id="${CSS.escape(ids[i])}"]`);
+    });
+    handle.append(icon('mdi:drag'), el('span', 'card-edit-name', name));
+    covers.push([app, handle]);
+    return handle;
+  });
+  layer.append(...handles);
+  if (handles.length > 1) dragReorder(layer, handles, order => arrange(order));
   if (!covers.length) return;
   main.append(layer);
   follow(layer, main, covers);

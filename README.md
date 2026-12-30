@@ -219,6 +219,7 @@ If you're a Home Assistant admin, the pencil in the left rail opens **Customise*
 - **Rooms:** drag the room pills to reorder them, hide a room with its eye, or tap a room to rename it or change its icon.
 - **Overview cards:** drag a card to move it (or use its Move earlier / Move later buttons), or hide it from the overview with its eye. A hidden card still shows on its room page.
 - **Appliances:** pick which room page shows the coffee machine, TV, dishwasher, car, vacuum, printer, network or energy card, or choose **Overview only**.
+- **Server apps:** drag them into your own order (or focus one and use the arrow keys). New monitors join at the end.
 - **Lights and speakers:** leave one out with the eye on its tile or in the speaker picker.
 
 Hidden things stay on the page while you customise, faded, so you can bring them back. Press **Done** to save or **Cancel** to drop your changes.
@@ -296,6 +297,8 @@ customise:                     # what Customise writes; you can also write it by
   overview:
     order: [energy, weather, rooms, lights]   # card keys; cards not listed follow in their usual order
     hidden: [tesla]                           # hidden from the overview, still on its room page
+  server:
+    order: [sensor.immich_status]   # server card apps; the others follow by name
   hidden_entities: [light.christmas_tree, media_player.kitchen_speaker]   # lights and speakers left out
 daily: https://example.com     # optional: a site serving latest.webp + history.json for the TV screen
 # tv_caption: Two of a Kind    # optional: caption under the daily picture; "" (or false) hides it.
