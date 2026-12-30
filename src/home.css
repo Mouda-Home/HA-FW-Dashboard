@@ -731,6 +731,25 @@ main > :has(+ .dock) { margin-bottom: 30px; }
   .bento:not(.room-page) > .switches-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
   .bento:not(.room-page) > .switches-card > :is(.tile-top, .device-name) { grid-column: 1 / -1; }
 }
+/* Server health: a full-width strip right after the network card, a tile per app. */
+.bento > .server-card { grid-column: 1 / -1; order: 6; }
+.server-head { display: flex; align-items: center; gap: 14px; }
+.server-head .device-state { padding-top: 2px; }
+.server-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 16px; }
+.server-app { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 14px; border: 0; border-radius: 18px; color: var(--fg); background: var(--well); font: inherit; text-align: left; }
+@media (hover: hover) { .server-app:hover { background: var(--well-hover); } }
+.server-words { display: grid; gap: 1px; min-width: 0; }
+.server-name { font-size: 15px; font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.server-app[data-state="up"] .server-dot { background: #30d158; box-shadow: 0 0 0 4px rgba(48, 209, 88, .18); }
+.server-app[data-state="down"] { background: rgba(255, 69, 58, .16); }
+.server-app[data-state="down"] .server-dot { background: #ff453a; box-shadow: 0 0 0 4px rgba(255, 69, 58, .24); }
+.server-app[data-state="down"] .extra-label, .server-card.down .device-state { color: var(--warn); }
+.server-app:is([data-state="pending"], [data-state="maintenance"]) .server-dot { background: #ff9f0a; box-shadow: 0 0 0 4px rgba(255, 159, 10, .2); }
+.server-card.ok .static { color: var(--ok); }
+.server-card.down .static { color: #fff; background: #ff453a; }
+@container (min-width: 681px) and (max-width: 1060px) { .bento:not(.room-page):not([data-ordered]) > .server-card { order: 5; } }
+@container (max-width: 480px) { .server-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .server-app { padding: 10px 12px; gap: 10px; } }
 /* Every room shows, whatever stands beside the card. */
 .bento > .rooms-card { height: auto; min-height: 0; }
 @container (max-width: 680px) { .bento.bento:not(.room-page) > * { grid-column: 1 / -1; } }
