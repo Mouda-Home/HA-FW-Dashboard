@@ -1,12 +1,13 @@
+import {climateStatus} from './climate';
 import {openingsText,type VehicleConfig} from './extras';
 import {pcOn,useText,type PcConfig} from './pc';
 import {button,connected,el,icon,setAttr,setText,type Entity,type Hass} from './types';
 
 /** An evening strip of what is still on or open. Times are HH:MM on this screen's clock and may cross midnight. */
-export interface GoodnightConfig {from?:string;until?:string;}
+export interface GoodnightConfig {from?:string;until?:string;/** The climate units to include. None by default, as one may be meant to run all night. */climate?:string[];}
 /** What it looks at, taken from the cards the page already has. The car is status only: no item for it can act. */
-export interface GoodnightSources {tvs:{entity:string;name:string}[];lights:{entity:string;name:string}[];vehicle?:VehicleConfig;pc?:PcConfig;}
-export interface Call {domain:string;service:string;entity_id:string|string[];}
+export interface GoodnightSources {tvs:{entity:string;name:string}[];lights:{entity:string;name:string}[];climate?:{entity:string;name:string}[];vehicle?:VehicleConfig;pc?:PcConfig;}
+export interface Call {domain:string;service:string;entity_id:string|string[];data?:Record<string,unknown>;}
 export interface Item {key:string;tone:string;glyph:string;title:string;detail:string;/** The card it scrolls to. */target:string;/** Missing where it can only be looked at. */off?:Call[];/** What the button does, for its label. */action?:string;confirm?:boolean;/** How long it may take to show as off. */wait:number;}
 
 const TIME=/^([01]?\d|2[0-3]):([0-5]\d)$/;
@@ -16,7 +17,7 @@ const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
 const listed=(l:string[])=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'';
 const tvIsOn=(e?:Entity)=>valid(e?.state)&&!['off','standby'].includes(e!.state);
 
-export function checkGoodnight(c?:GoodnightConfig){for(const k of ['from','until'] as const){const v=c?.[k];if(v!==undefined&&(typeof v!=='string'||!TIME.test(v)))throw new Error(`goodnight.${k} must be a time such as "20:00"`);}}
+export function checkGoodnight(c?:GoodnightConfig){for(const k of ['from','until'] as const){const v=c?.[k];if(v!==undefined&&(typeof v!=='string'||!TIME.test(v)))throw new Error(`goodnight.${k} must be a time such as "20:00"`);}if(c?.climate!==undefined&&(!Array.isArray(c.climate)||c.climate.some(id=>typeof id!=='string'||!id.startsWith('climate.'))))throw new Error('goodnight.climate must be a list of climate entities');}
 export function goodnightTime(c:GoodnightConfig,now:Date){const a=minutes(c.from??FROM),b=minutes(c.until??UNTIL),n=now.getHours()*60+now.getMinutes();return a<=b?n>=a&&n<b:n>=a||n<b;}
 
 /** Everything still on or open, and what could not be read, so a silent car is never taken for a locked one. */
@@ -41,6 +42,9 @@ export function goodnightItems(hass:Hass,s:GoodnightSources,now=new Date()):{ite
   if(lit.length){const domains=[...new Set(lit.map(l=>l.entity.split('.')[0]))];items.push({key:'lights',tone:'amber',glyph:'mdi:lightbulb-on',title:lit.length===1?`${lit[0].name} on`:`${lit.length} lights on`,detail:lit.length===1?'Light':lit.map(l=>l.name).slice(0,2).join(', ')+(lit.length>2?` +${lit.length-2}`:''),target:'.lights-section',action:lit.length===1?`Turn ${lit[0].name} off`:'Turn all lights off',off:domains.map(domain=>({domain,service:'turn_off',entity_id:lit.map(l=>l.entity).filter(id=>id.startsWith(domain+'.'))})),wait:10000});}
   else if(s.lights.length&&s.lights.every(l=>valid(st(l.entity))))fine.push('lights off');
   for(const l of s.lights)if(!valid(st(l.entity)))unknown.push(l.name);
+  for(const c of s.climate||[]){const e=hass.states[c.entity];if(!valid(e?.state)){unknown.push(c.name);continue;}if(e.state==='off'){fine.push(`${c.name} off`);continue;}
+    const features=e.attributes.supported_features;const direct=features===undefined||!!(Number(features)&128);const off=direct||(e.attributes.hvac_modes||[]).includes('off');
+    items.push({key:`climate-${c.entity}`,tone:'teal',glyph:'mdi:air-conditioner',title:`${c.name} on`,detail:climateStatus(e),target:'.climate-section',wait:45000,...(off?{action:`Turn ${c.name} off`,off:[{domain:'climate',service:direct?'turn_off':'set_hvac_mode',entity_id:c.entity,...(direct?{}:{data:{hvac_mode:'off'}})}]}:{})});}
   const pc=s.pc;if(pc){
     if(pcOn(hass,pc)){const sleep=pc.sleep&&st(pc.sleep)&&st(pc.sleep)!=='unavailable'?pc.sleep:undefined;const use=useText(pc.idle?hass.states[pc.idle]:undefined).replace(/^On( · )?/,'');
       items.push({key:'pc',tone:'blue',glyph:'mdi:desktop-tower',title:`${pc.name} awake`,detail:use?use[0].toUpperCase()+use.slice(1):'Computer',target:'.pc-card',wait:120000,...(sleep?{action:`Put ${pc.name} to sleep`,confirm:true,off:[{domain:'button',service:'press',entity_id:sleep}]}:{})});}

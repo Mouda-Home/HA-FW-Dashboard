@@ -33,5 +33,13 @@ describe('goodnight check',()=>{
   test('a call that fails can be tried again',async()=>{const {off}=make(ON,false);off('lights').click();expect(off('lights').disabled).toBe(true);await tick();expect(off('lights').disabled).toBe(false);});
   test('nothing left on',()=>{const {head,detail}=make(OFF);expect(head()).toBe('All set for the night');expect(detail()).toBe('Accord locked, TVs off, lights off, Desk PC asleep or off');});
   test('a car that does not report is never called locked',()=>{const {head,detail}=make({...OFF,'lock.car':e('unavailable')});expect(head()).toBe('Nothing left on');expect(detail()).toContain("Can't check: Accord");expect(detail()).not.toContain('locked');});
+  test('a chosen climate unit goes off with one tap',()=>{
+    const s={...sources,climate:[{entity:'climate.down',name:'Downstairs HVAC'}]} as any;const unit=(state:string,a={})=>goodnightItems(hass({...OFF,'climate.down':e(state,a)}),s);
+    expect(unit('cool',{temperature:74,supported_features:385}).items).toMatchObject([{title:'Downstairs HVAC on',detail:'Cool to 74°',off:[{domain:'climate',service:'turn_off',entity_id:'climate.down'}]}]);
+    expect(unit('cool',{supported_features:1,hvac_modes:['off','cool']}).items[0].off).toEqual([{domain:'climate',service:'set_hvac_mode',entity_id:'climate.down',data:{hvac_mode:'off'}}]);
+    expect(unit('cool',{supported_features:1,hvac_modes:['cool']}).items[0].off).toBeUndefined();
+    expect(unit('off').fine).toContain('Downstairs HVAC off');expect(unit('unavailable').unknown).toEqual(['Downstairs HVAC']);
+    expect(()=>checkGoodnight({climate:'climate.down'} as any)).toThrow('goodnight.climate');
+  });
   test('hidden while Home Assistant is away',()=>{const {root,set}=make();expect(root.hidden).toBe(false);set(ON,false);expect(root.hidden).toBe(true);});
 });

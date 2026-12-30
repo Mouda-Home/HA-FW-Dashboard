@@ -476,10 +476,11 @@ The lights in the case follow the graphics card: blue below 60°C, amber from 60
 
 `goodnight: {}` adds a strip at the top of the overview every evening with what is still on or open: the `vehicle`, the TVs, the lights and the `pc`. Set the hours with `goodnight: { from: "20:00", until: "04:00" }` (the defaults, on the screen's own clock; quote the times).
 
-- TVs and lights go off with one tap. Putting the computer to sleep, and **Turn all off**, need a second tap.
-- The car is status only, with the time it last reported. Plugs, climate and speakers are left out.
+- Add climate units by entity: `goodnight: { climate: [climate.downstairs] }`. None are included otherwise, because one may be meant to run all night.
+- TVs, lights and climate units go off with one tap. Putting the computer to sleep, and **Turn all off**, need a second tap.
+- The car is status only, with the time it last reported. Plugs and speakers are left out.
 - A device that doesn't report is named under "Can't check", never counted as off or locked.
-- While the strip shows, it replaces the lights and TV capsules in the row below it.
+- While the strip shows, it replaces the capsules for the same devices in the row below it.
 
 ## Development
 
