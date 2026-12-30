@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
 // A minimal DOM for this file only; src modules are imported after it exists.
@@ -288,6 +288,60 @@ describe('Home card: an identical update changes no DOM node', async () => {
     const rows = Array.from(root.querySelectorAll('.room-row, article'));
     card.hass = makeHass('off');
     expect(same(root.querySelectorAll('.room-row, article'), rows)).toBe(true);
+  });
+});
+
+describe('Home card: light and dark by the sun', async () => {
+  const { FlatwhiteHomeCard } = await import('../src/home');
+  const makeHass = (sun: string | undefined, darkMode = false) => ({
+    states: sun ? { 'sun.sun': { entity_id: 'sun.sun', state: sun, attributes: {} } } : {},
+    user: { name: 'Sam Tester', is_admin: false }, locale: { language: 'en-IE' }, themes: { darkMode }, connection: { connected: true },
+    callService: async () => undefined, callWS: async () => ({}),
+  });
+  const setup = (sun: string | undefined, darkMode = false) => {
+    const card = mount<any>(FlatwhiteHomeCard);
+    card.setConfig({ discover: false });
+    document.body.append(card);
+    card.hass = makeHass(sun, darkMode);
+    const root = card.shadowRoot as ShadowRoot;
+    return { card, look: () => root.querySelector('.home')!.classList.contains('dark') ? 'dark' : 'light', pick: (id: string) => (root.querySelector(`[data-look="${id}"]`) as HTMLElement).click(), pressed: () => Array.from(root.querySelectorAll('[data-look][aria-pressed="true"]')).map(b => (b as HTMLElement).dataset.look) };
+  };
+  beforeEach(() => localStorage.removeItem('flatwhite-home'));
+  afterEach(() => localStorage.removeItem('flatwhite-home'));
+
+  test('turns dark at sunset and light at sunrise, whatever the Home Assistant theme', () => {
+    const { card, look, pressed } = setup('above_horizon', true);
+    expect(look()).toBe('light');
+    expect(pressed()).toEqual(['auto']);
+    card.hass = makeHass('below_horizon');
+    expect(look()).toBe('dark');
+    card.hass = makeHass('above_horizon', true);
+    expect(look()).toBe('light');
+  });
+  test('a fixed choice ignores the sun and survives a reload; Auto brings the sun back', () => {
+    const first = setup('below_horizon');
+    first.pick('light');
+    expect(first.look()).toBe('light');
+    const second = setup('below_horizon');
+    expect(second.look()).toBe('light');
+    expect(second.pressed()).toEqual(['light']);
+    second.pick('auto');
+    expect(second.look()).toBe('dark');
+  });
+  test('a choice saved by the old light/dark button does not stop the switching', () => {
+    localStorage.setItem('flatwhite-home', JSON.stringify({ appearance: 'dark', backdrop: 'coffee' }));
+    expect(setup('above_horizon').look()).toBe('light');
+  });
+  test('keeps the last look while the sun is unavailable', () => {
+    const { card, look } = setup('below_horizon');
+    card.hass = makeHass('unavailable');
+    expect(look()).toBe('dark');
+  });
+  test('without the sun integration, follows the Home Assistant theme', () => {
+    const { card, look } = setup(undefined, true);
+    expect(look()).toBe('dark');
+    card.hass = makeHass(undefined, false);
+    expect(look()).toBe('light');
   });
 });
 

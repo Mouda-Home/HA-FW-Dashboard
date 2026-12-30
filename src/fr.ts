@@ -33,7 +33,7 @@ export const extraFrench: Record<string, string> = {
   'Previous track': 'Piste précédente', 'Next track': 'Piste suivante', 'Pause playback': 'Mettre la lecture en pause',
   'Resume playback': 'Reprendre la lecture', 'Speaker': 'Haut-parleur', 'Speaker volume': 'Volume du haut-parleur',
   'Smart plug': 'Prise connectée', 'Time of day': 'Moment de la journée', 'Stone': 'Pierre',
-  'Switch to dark mode': 'Activer le mode sombre', 'Switch to light mode': 'Activer le mode clair',
+  'Automatic: dark after sunset': 'Automatique : sombre après le coucher du soleil', 'Always light': 'Toujours clair', 'Always dark': 'Toujours sombre',
   'Confirm: turn all lights off': 'Confirmer l’extinction de toutes les lumières',
   'Tap again to turn all lights off': 'Touchez à nouveau pour tout éteindre', 'Turn all lights off': 'Éteindre toutes les lumières',
   'That control did not respond. Please try again.': 'Cette commande n’a pas répondu. Réessayez.',

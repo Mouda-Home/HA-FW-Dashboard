@@ -89,7 +89,7 @@ Flatwhite is the opposite trade:
 
 **How it feels**
 - Controls answer the moment you touch them, and sliders drive the device while you drag.
-- Light and dark mode, three backdrops, and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
+- Light by day and dark after sunset (or always one, from the gear), three backdrops, and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
 - Follows Reduce motion, Reduce transparency and Increase contrast. Missing entities hide their card; missing photos fall back to icons.
 - **Works with no setup**: rooms, lights, speakers and appliances come from your Home Assistant areas and integrations.
 
