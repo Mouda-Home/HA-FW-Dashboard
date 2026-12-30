@@ -573,6 +573,30 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .extra-gauge-fill.low { background: var(--warn); }
 .vehicle-openings { margin-top: auto; padding-top: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .light-tile .attention { color: var(--warn); }
+/* The drawn car: facts on the left, the car on the right, its lights reaching up beside the refresh button. */
+.vehicle-row { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 8px; align-items: center; margin-top: -44px; }
+.has-model .vehicle-side { position: relative; z-index: 1; }
+.vehicle-facts { display: grid; gap: 14px; padding-top: 58px; }
+.vehicle-id .device-state { padding-top: 2px; text-align: left; }
+.vehicle-facts .vehicle-line { display: grid; gap: 14px; margin-top: 0; }
+.vehicle-facts .extra-gauge { margin-top: 8px; }
+.vehicle-model { display: block; width: 100%; overflow: visible; }
+.vehicle-model :is(.door, .hood, .trunk) { transition: transform .7s cubic-bezier(.3, .8, .3, 1); }
+.vehicle-model .door.f { transform-origin: -49px 84px; }
+.vehicle-model .door.r { transform-origin: -50px 143px; }
+.vehicle-model .door.open { transform: rotate(52deg); }
+.vehicle-model .hood { transform-origin: 0 80px; }
+.vehicle-model .hood.open { transform: scaleY(.36); }
+.vehicle-model .trunk { transform-origin: 0 236px; }
+.vehicle-model .trunk.open { transform: scaleY(.42); }
+.vehicle-model .hl { stroke: transparent; stroke-width: 1.6; fill: none; stroke-linejoin: round; }
+.vehicle-model .open > .hl { stroke: var(--warn); }
+.vehicle-model :is(.beam, .lit) { opacity: 0; transition: opacity .5s; }
+.vehicle-model.lights :is(.beam, .lit) { opacity: 1; }
+.vehicle-model .win.open .pane { fill: var(--warn); fill-opacity: .55; }
+.vehicle-model .win.unknown .pane { fill: url(#vm-unk); }
+@media (prefers-reduced-motion: reduce) { .vehicle-model * { transition: none !important; } }
+@container (max-width: 420px) { .vehicle-row { grid-template-columns: minmax(0, 1fr) 190px; } }
 .switch-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--well); }
 .switch-name { flex: 1; text-align: left; border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; }
 .purifier-card.on { --active: #0a84ff; --active-fg: #fff; --glow: rgba(10, 132, 255, .4); }
