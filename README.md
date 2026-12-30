@@ -476,6 +476,16 @@ pc:
 
 The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; the card can't tell asleep from off. A System Bridge temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
+## Goodnight check
+
+`goodnight: {}` adds a strip at the top of the overview every evening with what is still on or open: the `vehicle`, the TVs, the lights and the `pc`. Set the hours with `goodnight: { from: "20:00", until: "04:00" }` (the defaults, on the screen's own clock; quote the times).
+
+- Add climate units by entity: `goodnight: { climate: [climate.downstairs] }`. None are included otherwise, because one may be meant to run all night.
+- TVs, lights and climate units go off with one tap. Putting the computer to sleep, and **Turn all off**, need a second tap.
+- The car is status only, with the time it last reported. Plugs and speakers are left out.
+- A device that doesn't report is named under "Can't check", never counted as off or locked.
+- While the strip shows, it replaces the capsules for the same devices in the row below it.
+
 ## Development
 
 ```bash
