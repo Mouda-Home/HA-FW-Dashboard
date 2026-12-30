@@ -37,7 +37,7 @@ describe('vehicle refresh',()=>{
   test('disabled while the entity is unavailable',()=>{expect(setup('button.d','unavailable').b.disabled).toBe(true);});
 });
 describe('vehicle model',()=>{
-  const make=(states:Record<string,string>)=>{const s=new VehicleSection({name:'Accord',model:{color:'#2f5575',lights:'l'},openings:[{entity:'d',name:'Driver door',part:'left_front_door'},{entity:'w',name:'Rear window',part:'right_rear_window',optional:true}]});
+  const make=(states:Record<string,string>)=>{const s=new VehicleSection({name:'Accord',lock:'k',model:{color:'#2f5575',lights:'l',running:'e'},openings:[{entity:'d',name:'Driver door',part:'left_front_door'},{entity:'w',name:'Rear window',part:'right_rear_window',optional:true}]});
     s.data={states:Object.fromEntries(Object.entries(states).map(([id,state])=>[id,{entity_id:id,state,attributes:{}}])),connection:{connected:true}} as any;return s.element;};
   const part=(root:HTMLElement,name:string)=>root.querySelector(`[data-part="${name}"]`)!.classList;
   test('no drawing unless configured',()=>{expect(new VehicleSection({name:'Accord'}).element.querySelector('svg')).toBeNull();});
@@ -48,6 +48,12 @@ describe('vehicle model',()=>{
   test('a window without a reading is unknown, not closed',()=>{
     const root=make({d:'off',w:'unknown',l:'off'});expect(part(root,'right_rear_window').contains('unknown')).toBe(true);expect(part(root,'left_rear_window').contains('unknown')).toBe(true);
     expect(part(root,'left_front_door').contains('unknown')).toBe(false);expect(root.querySelector('.open')).toBeNull();expect(root.querySelector('svg')!.classList.contains('lights')).toBe(false);
+  });
+  test('the padlock and the engine sign follow the car, and an unknown lock shows no padlock',()=>{
+    const shown=(root:HTMLElement,name:string)=>!root.querySelector<HTMLElement>(name)!.hidden;const lock=(root:HTMLElement)=>root.querySelector('.vehicle-lock')!.classList.contains('unlocked');
+    const a=make({k:'locked',e:'on'});expect(shown(a,'.vehicle-lock')).toBe(true);expect(lock(a)).toBe(false);expect(shown(a,'.vehicle-exhaust')).toBe(true);expect(shown(a,'.vehicle-running')).toBe(true);
+    const b=make({k:'unlocked',e:'off'});expect(lock(b)).toBe(true);expect(shown(b,'.vehicle-exhaust')).toBe(false);expect(shown(b,'.vehicle-running')).toBe(false);
+    const c=make({k:'unavailable',e:'unknown'});expect(shown(c,'.vehicle-lock')).toBe(false);expect(shown(c,'.vehicle-exhaust')).toBe(false);
   });
   test('only a hex colour reaches the drawing',()=>{expect(paint('"><script>')).toEqual(paint());expect(paint('#2F5575').mid).toBe('#2f5575');});
 });

@@ -595,8 +595,36 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .vehicle-model.lights :is(.beam, .lit) { opacity: 1; }
 .vehicle-model .win.open .pane { fill: var(--warn); fill-opacity: .55; }
 .vehicle-model .win.unknown .pane { fill: url(#vm-unk); }
+.vehicle-model-box { position: relative; }
+.vehicle-3d { display: block; width: 100%; aspect-ratio: 5 / 4; -webkit-mask: linear-gradient(90deg, transparent, #000 7%), linear-gradient(0deg, transparent, #000 10%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 7%) intersect, linear-gradient(0deg, transparent, #000 10%); }
+.vehicle-row:has(> .solid) { grid-template-columns: minmax(0, 1fr) 325px; gap: 0; }
+.vehicle-row:has(> .solid) .vehicle-facts { position: relative; z-index: 1; gap: 10px; }
+.vehicle-model-box.solid { margin: -6px -20px -14px -5px; }
+.vehicle-lock { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; color: #10261a; background: var(--ok); box-shadow: 0 2px 8px rgba(0, 0, 0, .45); --mdc-icon-size: 16px; }
+.vehicle-lock.unlocked { color: #3a140a; background: var(--warn); }
+.vehicle-running { display: flex; white-space: nowrap; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ok); --mdc-icon-size: 16px; }
+.vehicle-exhaust { position: absolute; width: 0; height: 0; }
+.vehicle-exhaust i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, var(--muted), transparent); }
+.vehicle-exhaust i:nth-child(1) { transform: translate(4px, 0) scale(.9); }
+.vehicle-exhaust i:nth-child(2) { transform: translate(14px, -5px) scale(1.3); opacity: .75; }
+.vehicle-exhaust i:nth-child(3) { transform: translate(27px, -13px) scale(1.8); opacity: .5; }
+.vehicle-model-box:not(.solid) .vehicle-exhaust { rotate: 60deg; }
+:is(.vehicle-lock, .vehicle-running, .vehicle-exhaust)[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .vehicle-exhaust i { animation: vehicle-exhaust 2.4s ease-out infinite; }
+  .vehicle-exhaust i:nth-child(2) { animation-delay: -.8s; }
+  .vehicle-exhaust i:nth-child(3) { animation-delay: -1.6s; }
+}
+@keyframes vehicle-exhaust { from { transform: translate(0, 0) scale(.5); opacity: 0; } 25% { opacity: .9; } to { transform: translate(34px, -16px) scale(2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .vehicle-model * { transition: none !important; } }
-@container (max-width: 420px) { .vehicle-row { grid-template-columns: minmax(0, 1fr) 190px; } }
+/* A phone: the 3D car takes the full width, with the facts in a row under it. */
+@container (max-width: 480px) {
+  .vehicle-row { grid-template-columns: minmax(0, 1fr) 190px; }
+  .vehicle-row:has(> .solid) { grid-template-columns: minmax(0, 1fr); }
+  .vehicle-model-box.solid { order: -1; margin: 0 -14px -26px; }
+  .vehicle-row:has(> .solid) .vehicle-facts { padding-top: 0; }
+  .vehicle-row:has(> .solid) .vehicle-line { grid-template-columns: 1fr 1fr; align-items: start; }
+}
 .switch-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--well); }
 .switch-name { flex: 1; text-align: left; border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; }
 .purifier-card.on { --active: #0a84ff; --active-fg: #fff; --glow: rgba(10, 132, 255, .4); }

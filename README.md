@@ -2,7 +2,7 @@
 >
 > The Marketplace installs `dist/flat-white-v2.js` from this branch, so run `bun run build` and commit `dist/` with every change.
 >
-> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier`, `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
+> Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier`, `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` on each `climate` entry, and `doorbell`.
 >
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture.
 
@@ -404,6 +404,26 @@ History opens the grid meter’s latest reported day, including today when readi
 
 Schema and sign conventions were checked against [Home Assistant’s Energy types](https://github.com/home-assistant/frontend/blob/dev/src/data/energy.ts) and [power distribution](https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/cards/energy/hui-power-sankey-card.ts).
 
+## Vehicle model
+
+`vehicle.model` draws the car on its card. Each entry in `openings` can name the `part` it moves (`left_front_door`, `right_rear_window`, `hood`, `trunk` and so on). A window without a reading is striped, never shown as closed; mark its opening `optional: true` to leave it out of the status line until it reports.
+
+```yaml
+vehicle:
+  name: Accord
+  lock: lock.my_car              # padlock on the car
+  model:
+    style: 3d                    # a 2023+ Honda Accord in 3D; leave out for the flat drawing
+    color: "#254256"
+    lights: binary_sensor.my_car_lights
+    running: binary_sensor.my_car_engine
+  openings:
+    - { entity: binary_sensor.my_car_driver_door, name: Driver door, part: left_front_door }
+    - { entity: binary_sensor.my_car_rear_window, name: Rear left window, part: left_rear_window, optional: true }
+```
+
+The 3D car lives in `dist/vehicle-3d.js` and `dist/accord.glb`, loaded only when used. If either can't load, the flat drawing stays.
+
 ## Development
 
 ```bash
@@ -422,5 +442,7 @@ Everything is plain web components with shadow DOM. There's no framework, and th
 Flatwhite is free and made in my spare time. If it made your home a little nicer, you can [buy me a flat white](https://buymeacoffee.com/flatwhiteflow). Bug reports and ideas are just as welcome in [Issues](../../issues).
 
 ## License
+
+`dist/accord.glb` is ["Honda Accord"](https://sketchfab.com/3d-models/honda-accord-692364ae409e4925b6a7bef535657b5c) by [Nieve5677](https://sketchfab.com/niev), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was changed: simplified and with small parts removed. The card recolors it and separates the hood and trunk. The rest of this repository:
 
 MIT. Product names and trademarks belong to their owners. This project isn't affiliated with Apple, La Marzocco, Tesla, Dreame/Mova, Bosch, LG, Sonos or Home Assistant.

@@ -1,3 +1,5 @@
+import {el,icon} from './types';
+
 /**
  * A sedan seen from above, nose up, whose doors, windows, hood, trunk and lights follow the car.
  * `x` runs across the car (the driver's left is left), `y` from the nose (0) to the tail (270).
@@ -77,11 +79,36 @@ function draw(color?:string){
  </svg>`
 }
 
+interface Car3D {at(name:'lock'|'exhaust'):{x:number;y:number};draw(canvas:HTMLCanvasElement,state:CarState,lights:boolean,warn:string,width:number):void;}
+export interface CarSigns {lights:boolean;/** `undefined`: not known, so nothing is shown. */locked?:boolean;running:boolean;}
+/** Beside this file, with its version query so that an update never pairs old and new files. */
+const beside=(name:string)=>{const u=new URL(name,import.meta.url);u.search=new URL(import.meta.url).search;return u.href;};
+/** One per colour, kept while the page is open: changing room rebuilds the card. */
+const cars=new Map<string,Promise<Car3D>>();
+function loadCar(color:string){let car=cars.get(color);if(!car){const url=beside('vehicle-3d.js');car=(import(url) as Promise<{Car3D:{load(url:string,color:string):Promise<Car3D>}}>).then(m=>m.Car3D.load(beside('accord.glb'),color));cars.set(color,car);car.catch(()=>cars.delete(color));}return car;}
+
+/** The car, flat at first. With `solid` the 3D picture replaces it once loaded; if that fails, the flat one stays. */
 export class VehicleModel {
   readonly element=document.createElement('div');
-  constructor(color?:string){this.element.className='vehicle-model-box';this.element.innerHTML=draw(color);}
-  update(state:CarState,lights:boolean){
-    this.element.firstElementChild!.classList.toggle('lights',lights);
+  private lock=el('span','vehicle-lock');private lockIcon=icon('mdi:lock');private exhaust=el('span','vehicle-exhaust');
+  private car?:Car3D;private canvas?:HTMLCanvasElement;private state:CarState={};private signs:CarSigns={lights:false,running:false};private drawn='';private queued=0;
+  constructor(color?:string,solid=false){
+    this.element.className='vehicle-model-box';this.element.innerHTML=draw(color);this.lock.append(this.lockIcon);this.exhaust.append(el('i'),el('i'),el('i'));this.element.append(this.exhaust,this.lock);
+    this.place({x:28.5,y:43},{x:50,y:95});
+    if(solid)loadCar(paint(color).mid).then(car=>{this.car=car;this.canvas=el('canvas','vehicle-3d');this.canvas.setAttribute('aria-hidden','true');this.redraw();}).catch(err=>console.warn('Flat White v2: 3D car not available, showing the flat one.',err));
+  }
+  private place(lock:{x:number;y:number},exhaust:{x:number;y:number}){for(const [node,at] of [[this.lock,lock],[this.exhaust,exhaust]] as const){node.style.left=`${at.x}%`;node.style.top=`${at.y}%`;}}
+  update(state:CarState,signs:CarSigns){
+    this.state=state;this.signs=signs;const svg=this.element.querySelector('.vehicle-model');svg?.classList.toggle('lights',signs.lights);
     for(const node of this.element.querySelectorAll<SVGGElement>('[data-part]')){const open=state[node.dataset.part as CarPart];node.classList.toggle('open',open===true);node.classList.toggle('unknown',open===undefined);}
+    this.lock.hidden=signs.locked===undefined;this.lock.classList.toggle('unlocked',signs.locked===false);this.lockIcon.setAttribute('icon',signs.locked===false?'mdi:lock-open-variant':'mdi:lock');this.exhaust.hidden=!signs.running;
+    // After the other cards have updated: drawing takes a moment on a weak GPU.
+    if(this.car&&!this.queued)this.queued=window.setTimeout(()=>{this.queued=0;this.redraw();});
+  }
+  private redraw(){
+    if(!this.car||!this.canvas)return;
+    const warn=getComputedStyle(this.element).getPropertyValue('--warn').trim()||'#ffab95';const key=JSON.stringify([CAR_PARTS.map(p=>this.state[p]??null),this.signs.lights,warn]);if(key===this.drawn)return;
+    try{this.car.draw(this.canvas,this.state,this.signs.lights,warn,700);this.drawn=key;if(!this.canvas.isConnected||!this.element.contains(this.canvas)){this.element.querySelector('.vehicle-model')?.remove();this.element.prepend(this.canvas);this.element.classList.add('solid');this.place(this.car.at('lock'),this.car.at('exhaust'));}}
+    catch(err){console.warn('Flat White v2: could not draw the 3D car.',err);if(!this.element.contains(this.canvas))this.car=undefined;}
   }
 }

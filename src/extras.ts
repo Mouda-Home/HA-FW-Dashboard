@@ -10,7 +10,7 @@ export interface PurifierConfig {entity:string;name:string;room?:string;readings
 /** `part` moves that part of the drawn car. `optional`: left out of the status line while it has no reading. */
 export interface Opening extends Reading {part?:CarPart;optional?:boolean;}
 /** Status only by design: nothing in this card can lock, unlock, start or sound the car. `refresh` only asks it for a new reading. */
-export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Opening[];/** Draws the car from above. `color` is #rrggbb; `lights` is an entity that is on while the lights are. */model?:{color?:string;lights?:string};/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;/** A button entity that asks the car for a new reading. */refresh?:string;}
+export interface VehicleConfig {name:string;room?:string;fuel?:string;range?:string;lock?:string;readings?:Reading[];openings?:Opening[];/** Draws the car from above. `color` is #rrggbb; `lights` and `running` are entities that are on while the lights or the engine are. `style: 3d` shows the Accord in 3D. */model?:{color?:string;lights?:string;running?:string;style?:'flat'|'3d'};/** Shown when every known opening is closed. */closed_text?:string;/** A timestamp sensor: when the car last reported. */updated?:string;/** A button entity that asks the car for a new reading. */refresh?:string;}
 export interface SwitchConfig {entity:string;name:string;room?:string;icon?:string;}
 
 const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
@@ -75,15 +75,15 @@ const refreshes=new Map<string,{before?:string;waiting:boolean}>();
 
 export class VehicleSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card vehicle-card');
-  private lock=el('div','device-state');private fuel=el('div','extra-gauge-fill');private fuelText=el('span','extra-value');private rangeText=el('span','extra-value');private openings=el('div','vehicle-openings');private updated=el('div','extra-label');private values;private badge=el('span','power-toggle static');private refresh?:HTMLButtonElement;private hass?:Hass;private model?:VehicleModel;
+  private lock=el('div','device-state');private fuel=el('div','extra-gauge-fill');private fuelText=el('span','extra-value');private rangeText=el('span','extra-value');private openings=el('div','vehicle-openings');private updated=el('div','extra-label');private values;private badge=el('span','power-toggle static');private refresh?:HTMLButtonElement;private hass?:Hass;private model?:VehicleModel;private running=el('div','vehicle-running');
   constructor(private c:VehicleConfig){
     this.badge.append(icon('mdi:car'));const top=el('div','tile-top');top.append(this.badge,this.lock);
     if(c.refresh){this.refresh=button(`Refresh ${c.name}`,'mdi:refresh',()=>void this.ask(),'room-toggle vehicle-refresh');const side=el('div','vehicle-side');side.append(this.lock,this.refresh);top.append(side);}
     const gauge=el('div','extra-gauge');gauge.append(this.fuel);const line=el('div','vehicle-line');const a=el('div'),b=el('div');a.append(this.fuelText,el('span','extra-label','Fuel'));b.append(this.rangeText,el('span','extra-label','Range'));if(c.fuel)line.append(a);if(c.range)line.append(b);
     this.values=readings(c.readings||[],this.element,false);
     if(c.model){
-      this.model=new VehicleModel(c.model.color);this.element.classList.add('has-model');if(c.fuel)a.append(gauge);
-      const id=el('div','vehicle-id');id.append(el('div','device-name',c.name),this.lock);const facts=el('div','vehicle-facts');facts.append(id,line);const row=el('div','vehicle-row');row.append(facts,this.model.element);this.element.append(top,row);
+      this.model=new VehicleModel(c.model.color,c.model.style==='3d');this.element.classList.add('has-model');if(c.fuel)a.append(gauge);
+      const id=el('div','vehicle-id');this.running.append(icon('mdi:engine'),el('span','','Engine on'));id.append(el('div','device-name',c.name),this.lock,this.running);const facts=el('div','vehicle-facts');facts.append(id,line);const row=el('div','vehicle-row');row.append(facts,this.model.element);this.element.append(top,row);
     }else{this.element.append(top,el('div','device-name',c.name),line);if(c.fuel)this.element.append(gauge);}
     this.element.append(this.values.grid,this.openings,this.updated);
   }
@@ -105,7 +105,7 @@ export class VehicleSection implements ExtraSection {
     const line=asked?.waiting?'Asking the car, up to a minute…':asked?['No new reading from the car',stamp].filter(Boolean).join(' · '):stamp;this.updated.hidden=!line;setText(this.updated,line);
     if(this.refresh){const state=hass.states[id!]?.state;this.refresh.disabled=!!asked?.waiting||!connected(hass)||!state||state==='unavailable';this.refresh.classList.toggle('busy',!!asked?.waiting);}
     const lit=!!this.c.model?.lights&&hass.states[this.c.model.lights]?.state==='on';
-    if(this.model){const parts:CarState={};for(const o of this.c.openings||[]){const s=hass.states[o.entity]?.state;if(o.part)parts[o.part]=valid(s)?['on','open'].includes(s):undefined;}this.model.update(parts,lit);}
+    if(this.model){const parts:CarState={};for(const o of this.c.openings||[]){const s=hass.states[o.entity]?.state;if(o.part)parts[o.part]=valid(s)?['on','open'].includes(s):undefined;}const on=!!this.c.model?.running&&hass.states[this.c.model.running]?.state==='on';this.running.hidden=!on;this.model.update(parts,{lights:lit,running:on,locked:l?.state==='locked'?true:l?.state==='unlocked'?false:undefined});}
     this.values.update(hass);this.openings.hidden=!this.c.openings?.length;if(this.c.openings?.length){const o=openingsText(hass,this.c.openings,this.c.closed_text);setText(this.openings,lit?(o.open?`${o.text}, lights on`:`Lights on. ${o.text}`):o.text);this.openings.classList.toggle('attention',o.open||lit);}
   }
 }
