@@ -91,6 +91,7 @@ Flatwhite is the opposite trade:
 
 **How it feels**
 - Controls answer the moment you touch them, and sliders drive the device while you drag.
+- **New Year's Eve**: a countdown from 6 PM on December 31, the last ten seconds large, then fireworks behind the cards for 15 minutes. It follows each screen's own clock; the gear can rehearse it from December 26, and `new_year: false` turns it off.
 - Light by day and dark after sunset (or always one, from the gear), four backdrops (one follows the weather outside), and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
 - Follows Reduce motion, Reduce transparency and Increase contrast. Missing entities hide their card; missing photos fall back to icons.
 - **Works with no setup**: rooms, lights, speakers and appliances come from your Home Assistant areas and integrations.

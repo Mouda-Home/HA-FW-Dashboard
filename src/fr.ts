@@ -1,5 +1,6 @@
 export const extraFrench: Record<string, string> = {
   'Doorbell': 'Sonnette', 'Camera not found': 'Caméra introuvable', 'The camera is offline': 'La caméra est hors ligne', 'Someone is at the door': 'Quelqu’un est à la porte',
+  'New Year fireworks': 'Feux du Nouvel An', 'Play now': 'Lancer maintenant', 'New Year in': 'Nouvel An dans', 'Happy New Year': 'Bonne année',
   'Powered off': 'Hors tension', 'Returning': 'Retour à la base', 'Stopped': 'Arrêté',
   'Now': 'Maintenant', 'Current album artwork': 'Pochette de l’album en cours',
   'lights on': 'lumières allumées', 'Tap again to turn all off': 'Touchez à nouveau pour tout éteindre',
@@ -117,6 +118,7 @@ export const extraFrench: Record<string, string> = {
 
 // Translate only complete, known message patterns. Captures retain names, numbers and device errors.
 const patterns: [RegExp, (...parts: string[]) => string][] = [
+  [/^Happy New Year(, .+)?\.$/, (_, name) => `Bonne année${name || ''}.`],
   [/^Good (morning|afternoon|evening)(, .+)?\.$/, (_, period, name) => `${({morning:'Bonjour',afternoon:'Bon après-midi',evening:'Bonsoir'} as Record<string,string>)[period]}${name || ''}.`],
   [/^(\d+) (?:light is|lights are) on$/, (_, n) => `${n} ${n === '1' ? 'lumière allumée' : 'lumières allumées'}`],
   [/^(\d+) (?:light|lights) on$/, (_, n) => `${n} ${n === '1' ? 'lumière allumée' : 'lumières allumées'}`],
