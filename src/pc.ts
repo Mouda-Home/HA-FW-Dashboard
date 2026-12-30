@@ -42,7 +42,7 @@ export class PcSection implements ExtraSection {
   constructor(private c:PcConfig,private run:Run){
     const badge=el('span','power-toggle static');badge.append(icon('mdi:desktop-tower'));const top=el('div','tile-top');top.append(badge);
     const id=el('div','vehicle-id');id.append(el('div','device-name',c.name),this.state);const facts=el('div','purifier-facts');facts.append(id);
-    const fact=(entity:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,entity));b.append(value,el('span','extra-label',name),extra);facts.append(b);this.facts.push(b);return b;};
+    const fact=(entity:string,name:string,value:HTMLElement,extra:HTMLElement)=>{const b=el('button','purifier-fact');b.type='button';b.addEventListener('click',()=>moreInfo(this.element,entity,entity===c.temperature?{celsius:true}:{}));b.append(value,el('span','extra-label',name),extra);facts.append(b);this.facts.push(b);return b;};
     if(c.temperature)fact(c.temperature,'Graphics card',this.temp,this.word).classList.add('large');
     if(c.memory){const bar=el('span','extra-gauge');bar.append(this.memoryBar);fact(c.memory,'Memory used',this.memory,bar);}
     this.model=new PcModel(c.motion!==false);const row=el('div','purifier-row');row.append(facts,this.model.element);

@@ -1,7 +1,8 @@
+import {HvacModel,airOf,flowOf} from './hvac-model';
 import {el,button,moreInfo,connected,setText,type Hass,type Entity} from './types';
 
 /** An air conditioner or heat pump (`climate.*`) and the room it is in. */
-export interface Climate {entity:string;name:string;room:string;icon?:string;/** v2: a `select.*` with the fan speeds. */fan?:string;/** v2: extra on / off switches, such as swing. */switches?:{entity:string;name:string;icon?:string}[];}
+export interface Climate {entity:string;name:string;room:string;icon?:string;/** v2: a `select.*` with the fan speeds. */fan?:string;/** v2: extra on / off switches, such as swing. */switches?:{entity:string;name:string;icon?:string}[];/** v2: shows the wall unit in 3D. `vertical` and `horizontal` are entities that are on while it swings that way; `motion: false` keeps it to still pictures. */model?:{vertical?:string;horizontal?:string;motion?:boolean};}
 /** The modes a tile offers, when the device supports them. `auto` also matches Home Assistant's `heat_cool`. */
 const MODES:[string,string,string][]=[['heat','Heat','mdi:fire'],['cool','Cool','mdi:snowflake'],['auto','Auto','mdi:thermostat-auto'],['dry','Dry','mdi:water-percent'],['fan_only','Fan only','mdi:fan']];
 const valid=(s?:string)=>!!s&&s!=='unknown'&&s!=='unavailable';
@@ -153,7 +154,8 @@ interface Tile {
   element: HTMLElement;
   toggle: HTMLButtonElement;
   state: HTMLElement;
-  now: HTMLElement;
+  now: HTMLButtonElement;
+  model?: HvacModel;
   modes: {mode: string; button: HTMLButtonElement}[];
   targets: Stepper[];
   fan?: {id: string; select: HTMLSelectElement; key: string};
@@ -187,7 +189,9 @@ export class ClimateSection {
       const label = el('button', 'device-name', name);
       label.addEventListener('click', () => moreInfo(this.element, entity));
       const room = opts.roomName(config.room);
-      const now = el('div', 'climate-now');
+      const now = el('button', 'climate-now');
+      now.type = 'button';
+      now.addEventListener('click', () => moreInfo(this.element, entity, {attribute: 'current_temperature'}));
       const modes = el('div', 'climate-modes');
       modes.setAttribute('role', 'group');
       modes.setAttribute('aria-label', `${name} mode`);
@@ -202,9 +206,24 @@ export class ClimateSection {
         this.stepper(config, 'target_temp_low', 'heating target', 'Heat to'),
         this.stepper(config, 'target_temp_high', 'cooling target', 'Cool to'),
       ];
-      card.append(top, label);
-      if (room) card.append(el('div', 'climate-room', room));
-      card.append(now, modes, ...targets.map(target => target.element));
+      let model: HvacModel | undefined;
+      if (config.model) {
+        // The unit takes the right side; its state moves next to the name.
+        model = new HvacModel(config.model.motion !== false);
+        card.classList.add('has-hvac');
+        const facts = el('div', 'hvac-facts');
+        facts.append(label, state);
+        if (room) facts.append(el('div', 'climate-room', room));
+        facts.append(now);
+        const row = el('div', 'hvac-row');
+        row.append(facts, model.element);
+        card.append(top, row);
+      } else {
+        card.append(top, label);
+        if (room) card.append(el('div', 'climate-room', room));
+        card.append(now);
+      }
+      card.append(modes, ...targets.map(target => target.element));
       const extra = el('div', 'climate-extra');
       let fan: Tile['fan'];
       if (config.fan) {
@@ -224,7 +243,7 @@ export class ClimateSection {
       });
       if (extra.childElementCount) card.append(extra);
       grid.append(card);
-      this.tiles.push({config, element: card, toggle, state, now, modes: modeButtons, targets, fan, switches});
+      this.tiles.push({config, element: card, toggle, state, now, model, modes: modeButtons, targets, fan, switches});
     }
   }
 
@@ -292,6 +311,14 @@ export class ClimateSection {
       }
       tile.modes[0].button.parentElement!.hidden = tile.modes.every(item => item.button.hidden);
       const target = this.controls.target(tile.config.entity);
+      if (tile.model) {
+        const isOn = (id?: string) => on && !!id && hass.states[id]?.state === 'on';
+        const setting = num((target as {temperature?: number} | undefined)?.temperature);
+        const action = entity?.attributes.hvac_action as string | undefined;
+        const idle = action === 'idle';
+        const speed = (tile.config.fan ? hass.states[tile.config.fan]?.state : undefined) ?? entity?.attributes.fan_mode;
+        tile.model.update({on, air: airOf(entity?.state, action, current, setting), flow: idle ? 0.12 : flowOf(speed), vertical: isOn(tile.config.model?.vertical), horizontal: isOn(tile.config.model?.horizontal), target: setting});
+      }
       for (const stepper of tile.targets) {
         const value = (target as Partial<Record<TargetField, number>> | undefined)?.[stepper.field];
         setText(stepper.value, degrees(value));

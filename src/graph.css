@@ -1,0 +1,33 @@
+:host { display: contents; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+dialog { width: min(720px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 22px 24px 20px; border: 0; border-radius: 30px; color: var(--fg); font-family: inherit; box-shadow: 0 24px 80px rgba(0, 0, 0, .45); --line: #0a72d8; }
+dialog.light { background: #f6efe8; }
+dialog.dark { background: #2b201a; --line: #58adff; }
+dialog::backdrop { background: rgba(10, 7, 5, .55); }
+header { display: flex; align-items: flex-start; gap: 16px; }
+.titles { flex: 1; min-width: 0; }
+h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; color: var(--muted); }
+.reading { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+.value { font-size: 40px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.when, .label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.close, .more { border: 0; cursor: pointer; color: var(--fg); background: var(--well); font: inherit; }
+.close { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+.more { min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 650; }
+button:focus-visible, .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 16px; }
+.plot { margin: 16px 0 12px; aspect-ratio: 640 / 250; display: grid; align-items: center; touch-action: pan-y; cursor: crosshair; }
+.plot svg { display: block; width: 100%; overflow: visible; }
+.message { margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
+.grid { stroke: var(--track); stroke-width: 1; }
+.tick { fill: var(--muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.line { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.area { fill: var(--line); opacity: .13; }
+.cross { stroke: var(--muted); stroke-width: 1; }
+.dot { fill: var(--line); stroke: #f6efe8; stroke-width: 2.5; }
+.dark .dot { stroke: #2b201a; }
+[hidden] { display: none; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.facts { display: flex; gap: 28px; min-height: 44px; }
+.fact { display: grid; gap: 1px; }
+.number { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { dialog { padding: 18px 16px; } .tick { font-size: 19px; } .facts { gap: 20px; } }
+@media (prefers-reduced-motion: no-preference) { dialog[open] { animation: rise .26s cubic-bezier(.2, .9, .3, 1); } @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } } }

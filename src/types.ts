@@ -4,7 +4,8 @@ export interface Hass { states: Record<string, Entity>; entities?: Record<string
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] { const e=document.createElement(tag); if(className)e.className=className; if(text!==undefined)bindTranslation(e,text); return e; }
 export function icon(name:string) { const e=document.createElement('ha-icon');e.setAttribute('icon',name);return e; }
 export function button(label:string, glyph:string, action:()=>void, cls='icon-button') {const e=el('button',cls);e.type='button';bindTranslation(e,label,'aria-label');bindTranslation(e,label,'title');e.append(icon(glyph));e.addEventListener('click',action);return e;}
-export function moreInfo(target:HTMLElement, id:string) {if(id)target.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
+/** `graph`: what the home card should graph when it isn't simply the entity's state (see graph.ts). */
+export function moreInfo(target:HTMLElement, id:string, graph:{attribute?:string;celsius?:boolean}={}) {if(id)target.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id,...graph},bubbles:true,composed:true}));}
 export function readable(value?:string) {return !value||value==='unknown'||value==='unavailable'?t('Unavailable'):t(value.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()));}
 export function connected(hass?:Hass) {return !!hass && hass.connection?.connected!==false;}
 export function emitError(target:HTMLElement, message:string) {target.dispatchEvent(new CustomEvent('hass-notification',{detail:{message:t(message)},bubbles:true,composed:true}));}

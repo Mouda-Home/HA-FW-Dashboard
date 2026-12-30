@@ -11,6 +11,7 @@ import {FlatwhiteNetworkCard} from './network';
 import {FlatwhiteEnergyCard} from './energy';
 import {FlatwhiteCameraCard} from './camera';
 import {FlatwhiteDoorbellPopup} from './doorbell';
+import {FlatwhiteGraphPopup} from './graph';
 if(!customElements.get('flatwhite-v2-coffee-card'))customElements.define('flatwhite-v2-coffee-card',FlatwhiteCoffeeCard);
 // The home card creates the Tesla card with `new`, so the element must be defined before any home card builds.
 if(!customElements.get('flatwhite-v2-tesla-card'))customElements.define('flatwhite-v2-tesla-card',FlatwhiteTeslaCard);
@@ -23,6 +24,7 @@ if(!customElements.get('flatwhite-v2-energy-card'))customElements.define('flatwh
 if(!customElements.get('flatwhite-v2-camera-card'))customElements.define('flatwhite-v2-camera-card',FlatwhiteCameraCard);
 if(!customElements.get('flatwhite-v2-weather-card'))customElements.define('flatwhite-v2-weather-card',FlatwhiteWeatherCard);
 if(!customElements.get('flatwhite-v2-doorbell-popup'))customElements.define('flatwhite-v2-doorbell-popup',FlatwhiteDoorbellPopup);
+if(!customElements.get('flatwhite-v2-graph-popup'))customElements.define('flatwhite-v2-graph-popup',FlatwhiteGraphPopup);
 if(!customElements.get('flatwhite-v2-home-card'))customElements.define('flatwhite-v2-home-card',FlatwhiteHomeCard);
 const registry=(window as any).customCards||((window as any).customCards=[]);
 if(!registry.some((c:any)=>c.type==='flatwhite-v2-coffee-card'))registry.push({type:'flatwhite-v2-coffee-card',name:'La Marzocco',description:'Micra, original Mini and Mini R. Real finishes and machine controls.',preview:true});
