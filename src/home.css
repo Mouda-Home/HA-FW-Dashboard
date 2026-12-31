@@ -845,6 +845,30 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .split-model[data-tone="cool"] .glow { fill: #58b4ff; }
 .split-model[data-tone="heat"] .glow { fill: #ff9440; }
 .split-model:is([data-tone="dry"], [data-tone="fan"]) .glow { fill: #b8c6d2; }
+/* A lamp or a Christmas tree in 3D: name and state on the left, the light itself on the right. */
+.light-tile.has-lamp { position: relative; min-height: 232px; }
+.has-lamp > .lamp-model { position: absolute; z-index: 0; right: 0; top: 50%; translate: 0 -50%; width: min(58%, 180px); pointer-events: none; }
+.lamp-model > * { display: block; width: 100%; aspect-ratio: 4 / 5; }
+.has-lamp .tile-top { width: fit-content; }
+.has-lamp .device-name { max-width: 50%; }
+.has-lamp .device-state { padding-top: 4px; }
+.has-lamp .brightness { width: 48%; }
+/* The glow fades out before the picture's edge. */
+.lamp-3d { -webkit-mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent), linear-gradient(transparent, #000 4% 97%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent) intersect, linear-gradient(transparent, #000 4% 97%, transparent); }
+/* On a phone, two to a row, with the light standing above its name. */
+@container (max-width: 680px) {
+  .lights-section .lights-grid:has(> .has-lamp) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .light-tile.has-lamp { min-height: 252px; }
+  .has-lamp > .lamp-model { top: 8px; right: 2px; translate: none; width: min(74%, 140px); }
+  .has-lamp .device-name { max-width: none; margin-top: auto; padding-top: 118px; }
+  .has-lamp .brightness { width: 100%; margin-top: 0; }
+}
+.lamp-flat .glow { fill: transparent; }
+.lamp-flat .shade { fill: #b9ae9b; }
+.lamp-flat .bulbs { fill: #8f8a72; }
+.lamp-model.on .glow { fill: #ffb45c; opacity: .3; }
+.lamp-model.on .shade { fill: #ffd9a0; }
+.lamp-model.on .bulbs { fill: #ffd27a; }
 /* Climate comes first, under the weather and rooms, and its tiles share the full width. */
 .bento:not(.room-page):not([data-ordered]) > .climate-section { order: 2; }
 .climate-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
