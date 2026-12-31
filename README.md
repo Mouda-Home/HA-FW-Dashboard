@@ -489,10 +489,11 @@ pc:
   lock: button.desk_pc_lock
   restart: button.desk_pc_restart
   wake: button.desk_pc_wake             # shown while it is off, such as a Wake on LAN button
+  hibernate_after: 180                  # minutes asleep until it hibernates; then the card says so
   motion: true                          # false keeps to still pictures
 ```
 
-The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; the card can't tell asleep from off. A System Bridge temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
+The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; a computer that can't be reached can't say why, so the card says "Asleep or off", or "Hibernating or off" once it has been away for `hibernate_after` minutes. A restart of Home Assistant starts that count again. A System Bridge temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
 ## Goodnight check
 
