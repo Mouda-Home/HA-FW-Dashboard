@@ -26,16 +26,16 @@ void main(){vec2 p=at*vec2(1.78,1.);float t=time*.22;
 function build(){
  const M=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.45,metalness:.3,...o});
  const s=new T.Scene(),root=new T.Group();s.add(root);
- const picture=new T.ShaderMaterial({uniforms:{time:{value:0},level:{value:1}},vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:PICTURE,toneMapped:false});
+ const picture=new T.ShaderMaterial({uniforms:{time:{value:0},level:{value:1}},vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:PICTURE,toneMapped:false,depthTest:false});
  const sheen=document.createElement('canvas');sheen.width=512;sheen.height=288;{const c=sheen.getContext('2d'),g=c.createLinearGradient(60,0,400,288);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.3,'rgba(255,255,255,.1)');g.addColorStop(.52,'rgba(255,255,255,.035)');g.addColorStop(.525,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,512,288);}
- const gloss=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheen),transparent:true,depthWrite:false,toneMapped:false});
+ const gloss=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheen),transparent:true,depthWrite:false,depthTest:false,toneMapped:false});
  const make=o=>{
   const g=new T.Group();root.add(g);const box=(w,h,d,x,y,z,m,r=0)=>{const b=new T.Mesh(r?new RoundedBoxGeometry(w,h,d,4,r):new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;g.add(b);return b;};
   const plane=(w,h,m,x,y,z)=>{const p=new T.Mesh(new T.PlaneGeometry(w,h),m);p.position.set(x,y,z);g.add(p);return p;};
   const {w,h,up,edge,chin}=o,cy=up+h/2;
   box(w,h,o.panel,0,cy,-o.panel/2,o.frame,Math.min(.004,o.panel/2.2));
   box(w*.8,h*o.back,o.deep-o.panel,0,up+h*o.back/2+.02,-o.panel-(o.deep-o.panel)/2+.004,o.rear,.012);
-  const sw=w-edge*2,sh=h-edge-chin,sy=up+chin+sh/2;plane(sw,sh,picture,0,sy,.0008);plane(sw,sh,gloss,0,sy,.0014);
+  const sw=w-edge*2,sh=h-edge-chin,sy=up+chin+sh/2;/* Nothing stands in front of the screen, so it is drawn over the rest: the body's edges behind it left specks otherwise. */plane(sw,sh,picture,0,sy,.0012).renderOrder=1;plane(sw,sh,gloss,0,sy,.0024).renderOrder=1;
   o.feet(box);return g;
  };
  const metal=M('#4a4e54',{metalness:.85,roughness:.34}),black=M('#1b1d20',{roughness:.5});
@@ -50,7 +50,7 @@ function build(){
  const pool=flat(1.42,.56,c=>{c.globalCompositeOperation='lighter';spot(c,150,110,150,108,'30,130,225',.75);spot(c,265,112,150,110,'120,90,235',.7);spot(c,375,110,136,108,'245,125,110',.75);});pool.position.set(0,.002,.15);
  const sun=new T.DirectionalLight('#fff4e6',2.2);sun.position.set(-1.2,2,1.8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-1,right:1,top:1,bottom:-.6});sun.shadow.bias=-.0005;s.add(sun);
  root.rotation.y=24*Math.PI/180;
- const cam=new T.PerspectiveCamera(20,ASPECT,.1,20);const t=new T.Vector3(.015,.335,0),e=9*Math.PI/180,d=2.84;cam.position.set(0,t.y+Math.sin(e)*d,Math.cos(e)*d);cam.lookAt(t);
+ const cam=new T.PerspectiveCamera(20,ASPECT,1.5,6);const t=new T.Vector3(.015,.335,0),e=9*Math.PI/180,d=2.84;cam.position.set(0,t.y+Math.sin(e)*d,Math.cos(e)*d);cam.lookAt(t);
  return {scene:s,sun,cam,
  set(st){
   const big=st.kind==='oled';oled.visible=big;led.visible=!big;
