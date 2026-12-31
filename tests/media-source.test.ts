@@ -22,6 +22,19 @@ describe('music apps on a speaker',()=>{
     const e=musicOn(hass(ent(TABLET,'off'),ent(SPOTIFY,'playing',{source:'TV',media_title:'A'}),ent(SENSOR,'Playing',session('com.spotify.music','Playing'))),m);
     expect(e?.state).toBe('off');
   });
+  test('a Spotify pause shows at once, though the slower sensor still says playing',async()=>{
+    const h=hass(ent(TABLET,'off'),ent(SPOTIFY,'paused',{source:'Tablet',media_title:'A'}),ent(SENSOR,'Playing',session('com.spotify.music','Playing')));
+    const e=musicOn(h,m);expect(e?.state).toBe('paused');expect(e?.entity_id).toBe(SPOTIFY);
+    await controlMusic(withMusicApps(h,[m]),m,TABLET,'media_play_pause');expect(h.calls[0]).toEqual(['media_player','media_play_pause',{entity_id:SPOTIFY}]);
+  });
+  test('once Spotify\'s player has gone idle, the sensor still offers the paused song',()=>{
+    const e=musicOn(hass(ent(TABLET,'off'),ent(SPOTIFY,'idle'),ent(SENSOR,'Paused',session('com.spotify.music','Paused'))),m);
+    expect(e?.state).toBe('paused');expect(e?.attributes.app_package).toBe('com.spotify.music');
+  });
+  test('an old "playing" from the sensor is a pause once Spotify is idle; a fresh one is a new song',()=>{
+    const at=(seconds:number)=>musicOn(hass(ent(TABLET,'off'),ent(SPOTIFY,'idle'),{...ent(SENSOR,'Playing',session('com.spotify.music','Playing')),last_updated:new Date(Date.now()-seconds*1000).toISOString()}),m)?.state;
+    expect(at(120)).toBe('paused');expect(at(5)).toBe('playing');
+  });
   test('YouTube Music comes from the sensor, in seconds and without the word "null"',()=>{
     const e=musicOn(hass(ent(TABLET,'off'),ent(SENSOR,'Playing',session(YTM,'Playing'))),m)!;
     expect(e.state).toBe('playing');expect(e.attributes.media_title).toBe('Song');expect(e.attributes.media_album_name).toBeUndefined();expect(e.attributes.media_duration).toBeCloseTo(161.65,1);

@@ -15,7 +15,8 @@ const COMMANDS:Record<string,string>={media_play_pause:'play_pause',media_pause:
 const live=(e?:Entity)=>!!e&&['playing','buffering'].includes(e.state);
 /** The app writes a missing value as the word "null". */
 const said=(v:unknown)=>v===undefined||v===null||v===''||v==='null'?undefined:v;
-const elsewhere=(m:Media,e?:Entity)=>!!e&&['playing','paused','buffering'].includes(e.state)&&!!e.attributes.source&&e.attributes.source!==(m.spotify!.source||m.name);
+const active=(e?:Entity)=>!!e&&['playing','paused','buffering'].includes(e.state);
+const age=(e:Entity)=>e.last_updated?Date.now()-new Date(e.last_updated).getTime():0;
 
 function fromApp(m:Media,sensor:Entity,app:string):Entity|undefined{
   const a=sensor.attributes,read=(key:string)=>said(a[`${key}_${app}`]);const state=STATES[String(read('playback_state'))];const title=read('title');if(!state||!title)return undefined;
@@ -26,14 +27,17 @@ function fromApp(m:Media,sensor:Entity,app:string):Entity|undefined{
 /** What the speaker is really playing: the first source with music on, else the first paused one, else its own state. */
 export function musicOn(hass:Hass,m:Media):Entity|undefined{
   const own=hass.states[m.entity];const found:Entity[]=[];
-  if(own&&['playing','paused','buffering'].includes(own.state))found.push(own);
-  const spotify=m.spotify?hass.states[m.spotify.entity]:undefined;const away=!!m.spotify&&elsewhere(m,spotify);
-  if(spotify&&!away&&['playing','paused','buffering'].includes(spotify.state)&&spotify.attributes.source)found.push(spotify);
+  if(own&&active(own))found.push(own);
+  const spotify=m.spotify?hass.states[m.spotify.entity]:undefined;const known=active(spotify)&&!!spotify!.attributes.source;
+  if(known&&spotify!.attributes.source===(m.spotify!.source||m.name))found.push(spotify!);
   const sensor=m.session?hass.states[m.session]:undefined;
   /* Playing music moves the position in every report, so a sensor silent for half an hour is a device that left. */
-  const gone=sensor?.last_updated&&Date.now()-new Date(sensor.last_updated).getTime()>18e5;
-  /* While Spotify plays on another speaker, the app that started it reports the song too. */
-  if(sensor&&!gone&&!['unavailable','unknown'].includes(sensor.state))for(const app of APPS){if(app===SPOTIFY&&away)continue;const e=fromApp(m,sensor,app);if(e)found.push(e);}
+  const gone=!!sensor&&age(sensor)>18e5;
+  /* The sensor is slower than Spotify's player, and also reports songs that play on another speaker: while Spotify says where and what it plays, only that counts. */
+  if(sensor&&!gone&&!['unavailable','unknown'].includes(sensor.state))for(const app of APPS){if(app===SPOTIFY&&known)continue;const e=fromApp(m,sensor,app);if(!e)continue;
+    /* Spotify's player goes idle a while after a pause; an old "playing" from the sensor is that same pause. */
+    if(app===SPOTIFY&&spotify?.state==='idle'&&live(e)&&age(sensor)>6e4)e.state='paused';
+    found.push(e);}
   return found.find(live)||found[0]||own;
 }
 
