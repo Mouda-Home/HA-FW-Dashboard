@@ -441,6 +441,18 @@ vehicle:
 
 The 3D car lives in `dist/vehicle-3d.js` and `dist/accord.glb`, loaded only when used. If either can't load, the flat drawing stays.
 
+## Lamp and Christmas tree models
+
+`model` on a `lights` entry shows the light itself in 3D on its tile, lit while it is on.
+
+```yaml
+lights:
+  - { entity: light.living_room_lamp, name: Living room lamp, room: living_room, model: { style: lamp } }
+  - { entity: light.christmas_tree, name: Christmas tree, room: living_room, model: { style: tree } }
+```
+
+`lamp` is a brass table lamp with a white linen shade; `tree` is a decorated Christmas tree whose lights twinkle. For the tree, `colors: multi` gives it colored lights instead of warm white, and `motion: false` keeps it still. A dimmable light glows by its brightness. Both are drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
+
 ## Mini split model
 
 `model` on a `climate` entry shows a wall mini split in 3D on its tile, following the real one: blue air for cooling, orange for heating, pale for drying and fan only. It flows faster, further and thicker with the fan speed, and the louvers move while swing is on. The unit's display shows the target. Every key is optional; `model: {}` is enough when the climate entity itself reports its fan and swing.
