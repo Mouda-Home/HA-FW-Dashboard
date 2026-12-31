@@ -3,7 +3,7 @@ import {GlobalRegistrator} from '@happy-dom/global-registrator';
 GlobalRegistrator.register({url:'http://localhost/'});
 afterAll(()=>GlobalRegistrator.unregister());
 afterEach(()=>{document.body.replaceChildren();localStorage.clear();});
-const {AlbumGlow,glowSource,coverColors,soften}=await import('../src/album-glow');
+const {AlbumGlow,glowSource,coverColors,bolden}=await import('../src/album-glow');
 const {FlatwhiteHomeCard}=await import('../src/home');
 customElements.define('album-glow-home',class extends FlatwhiteHomeCard{});
 const player=(id:string,state:string,attributes:any={})=>({entity_id:id,state,attributes});
@@ -25,13 +25,17 @@ describe('album art glow',()=>{
     const [first]=coverColors(pixels([900,[40,40,40]],[100,[230,30,60]]));expect(first).toEqual([230,30,60]);
     expect(coverColors([255,0,0,0])).toEqual([]);expect(coverColors(pixels([10,[90,90,90]])).length).toBe(1);
   });
-  test('colors are dimmed on a dark page and lightened on a light one',()=>{
-    expect(Math.max(...soften([255,240,40],true))).toBeLessThan(110);expect(Math.min(...soften([10,10,60],false))).toBeGreaterThan(150);
+  test('colors stay vivid, in a brightness that text on the page can sit on',()=>{
+    const lum=(c:number[])=>c.reduce((n,v,i)=>n+[.2126,.7152,.0722][i]*((v/255+.055)/1.055)**2.4,0);
+    for(const c of [[255,240,40],[10,10,60],[230,30,60],[0,0,0],[128,128,128],[255,255,255],[20,120,60]] as [number,number,number][]){
+      const d=lum(bolden(c,true)),l=lum(bolden(c,false));expect(d).toBeGreaterThan(.06);expect(d).toBeLessThan(.135);expect(l).toBeGreaterThan(.38);expect(l).toBeLessThan(.6);
+    }
+    const red=bolden([230,30,60],true);expect(red[0]).toBeGreaterThan(red[1]*5);
   });
   test('a slow cover never replaces a newer one, and an unreadable one gives no glow',async()=>{
     const done:Record<string,(c:any)=>void>={};const g=new AlbumGlow(src=>src==='bad'?Promise.reject(new Error()):new Promise(r=>{done[src]=r;}));
-    g.update('one',true);g.update('two',true);done.two([[200,0,0]]);await settle();const shown=()=>g.element.querySelector<HTMLElement>('.glow.on')!.style.getPropertyValue('--glow-1');const red=shown();
-    done.one([[0,0,200]]);await settle();expect(shown()).toBe(red);expect(g.element.querySelectorAll('.glow.on').length).toBe(1);
+    g.update('one',true);g.update('two',true);done.two([[200,0,0]]);await settle();const shown=()=>g.element.querySelector<HTMLElement>('.album-glow.on')!.style.getPropertyValue('--glow-1');const red=shown();
+    done.one([[0,0,200]]);await settle();expect(shown()).toBe(red);expect(g.element.querySelectorAll('.album-glow.on').length).toBe(1);
     g.update(undefined,true);expect(g.element.classList.contains('on')).toBe(false);
     g.update('two',true);done.two([[200,0,0]]);await settle();expect(g.element.classList.contains('on')).toBe(true);
     g.update('bad',true);await settle();expect(g.element.classList.contains('on')).toBe(false);
