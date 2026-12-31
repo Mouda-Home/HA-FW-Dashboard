@@ -24,7 +24,7 @@ import {FlatwhiteHistoryPopup,type Graph} from './history-popup';
 import css from './home.css' with {type:'text'};
 import glass from './glass.css' with {type:'text'};
 import {Lighting} from './light';
-import {FlatwhiteWeatherCard} from './weather';import {WeatherBackdrop,sceneFor,type Scene} from './weather-backdrop';
+import {FlatwhiteWeatherCard} from './weather';import {WeatherBackdrop,sceneFor,type Scene} from './weather-backdrop';import {moonAngle} from './sun-moon';
 import {TrackTime} from './track-time';import {controlMusic,withMusicApps} from './media-source';import {AlbumGlow,glowSource} from './album-glow';import {NewYear,canRehearse} from './new-year';
 import {photo as photoUrl,bindFirstPhoto,bindPhoto,devicePhoto,setPhotoBase,speakerKind} from './photos';
 import {discover,loadEnergy,type CarSelection} from './discover';
@@ -133,7 +133,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
   /** The background picked on this screen; live weather until one is picked, where there is a weather entity. */
   private backdrop(){const picked=BACKDROPS.some(([id])=>id===this.prefs.backdrop)?this.prefs.backdrop:'weather';return picked==='weather'&&!this.config.weather?'stone':picked;}
   /** The sky outside. A short gap in the weather keeps the last one. */
-  private scene(){const sun=this.data?.states['sun.sun']?.state;const next=sceneFor(this.entity(this.config.weather),sun?sun==='below_horizon':this.dark());if(next)this.lastScene=next;return this.lastScene;}
+  private scene(){const sun=this.data?.states['sun.sun']?.state;const next=sceneFor(this.entity(this.config.weather),sun?sun==='below_horizon':this.dark());if(next){next.moon=moonAngle(Date.now());next.south=(this.data?.config?.latitude??0)<0;this.lastScene=next;}return this.lastScene;}
   private setLook(id:string){const apply=()=>{this.prefs.look=id;savePrefs('flatwhite-home',this.prefs);this.update();};const d=document as Document&{startViewTransition?:(f:()=>void)=>unknown};if(d.startViewTransition&&!this.reducedEffects()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.startViewTransition(apply);else apply();}
   /** `effects: reduced`: the matte material of Reduce Transparency, plus flat shadows, for weak GPUs that stutter on blur (see #10). */
   private reducedEffects(){return this.config.effects==='reduced';}
