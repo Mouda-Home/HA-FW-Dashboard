@@ -1,4 +1,5 @@
 import { el, type Entity } from './types';
+import { moonPath } from './sun-moon';
 
 /**
  * Live weather backdrop: a soft sky for the weather outside, with rain, snow, stars, sun, cloud or
@@ -16,7 +17,7 @@ const SKIES: Record<string, Sky> = {
   snowy: 'snow', 'snowy-rainy': 'sleet',
 };
 /** `windy`: gusts blow across and the clouds hurry. */
-export interface Scene { sky: Sky; night: boolean; windy: boolean; }
+export interface Scene { sky: Sky; night: boolean; windy: boolean; /** Phase in degrees (sun-moon.ts), a crescent when not given. */ moon?: number; /** Seen from south of the equator. */ south?: boolean; }
 
 /** What to draw, or undefined while the weather is unknown. */
 export function sceneFor(weather: Entity | undefined, sunDown: boolean): Scene | undefined {
@@ -81,10 +82,11 @@ function gusts(dark: boolean) {
   return picture(900, 640, body);
 }
 const bolt = () => picture(150, 260, '<path fill="#fff3b8" stroke="#ffd84a" stroke-width="3" stroke-linejoin="round" d="M92 4 30 128h42L44 256l86-152H84z"/>');
-const moon = () => picture(120, 120, '<path fill="#f4eed8" d="M76 12a50 50 0 1 0 34 72A44 44 0 0 1 76 12z"/>');
+/** Tonight's phase, with the unlit part just visible. */
+const moon = (angle: number, south: boolean) => picture(120, 120, `<circle cx="60" cy="60" r="50" fill="#f4eed8" opacity=".12"/><path fill="#f4eed8" d="${moonPath(angle, 60, 50, south)}"/>`);
 
 /** Picture for a layer; those without one are plain gradients in home.css. */
-function pictureFor(layer: string, dark: boolean, heavy: boolean) {
+function pictureFor(layer: string, dark: boolean, heavy: boolean, { moon: phase = 300, south = false }: Scene) {
   const drop = dark ? '#d3e8fb' : '#2f628f', flake = '#ffffff', star = '#fff6e6';
   switch (layer) {
     case 'rain far': return rain(44, 60, 1.6, 11, drop);
@@ -97,7 +99,7 @@ function pictureFor(layer: string, dark: boolean, heavy: boolean) {
     case 'clouds': case 'clouds low': return cloud(dark, heavy);
     case 'gusts': return gusts(dark);
     case 'bolt': return bolt();
-    case 'moon': return moon();
+    case 'moon': return moon(phase, south);
     default: return '';
   }
 }
@@ -112,7 +114,7 @@ export class WeatherBackdrop {
 
   /** Shows a scene; without one (another backdrop is chosen) the layers go, so nothing keeps moving unseen. */
   update(scene: Scene | undefined, dark: boolean) {
-    const key = scene ? `${scene.sky}|${scene.night}|${scene.windy}|${dark}` : '';
+    const key = scene ? `${scene.sky}|${scene.night}|${scene.windy}|${dark}|${scene.night ? Math.round((scene.moon ?? 300) / 3) : ''}` : '';
     if (key === this.shown) return;
     this.shown = key;
     if (!scene) { this.front.replaceChildren(); return; }
@@ -124,7 +126,7 @@ export class WeatherBackdrop {
     const heavy = !['partly', 'cloudy'].includes(scene.sky);
     this.front.replaceChildren(...layersFor(scene).map(layer => {
       const node = el('div', `wx ${layer.split(' ').map(part => `wx-${part}`).join(' ')}`);
-      const image = pictureFor(layer, dark, heavy);
+      const image = pictureFor(layer, dark, heavy, scene);
       if (image) node.style.setProperty('--picture', image);
       return node;
     }));
