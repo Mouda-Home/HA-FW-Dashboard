@@ -30,8 +30,10 @@ export function musicOn(hass:Hass,m:Media):Entity|undefined{
   const spotify=m.spotify?hass.states[m.spotify.entity]:undefined;const away=!!m.spotify&&elsewhere(m,spotify);
   if(spotify&&!away&&['playing','paused','buffering'].includes(spotify.state)&&spotify.attributes.source)found.push(spotify);
   const sensor=m.session?hass.states[m.session]:undefined;
+  /* Playing music moves the position in every report, so a sensor silent for half an hour is a device that left. */
+  const gone=sensor?.last_updated&&Date.now()-new Date(sensor.last_updated).getTime()>18e5;
   /* While Spotify plays on another speaker, the app that started it reports the song too. */
-  if(sensor&&!['unavailable','unknown'].includes(sensor.state))for(const app of APPS){if(app===SPOTIFY&&away)continue;const e=fromApp(m,sensor,app);if(e)found.push(e);}
+  if(sensor&&!gone&&!['unavailable','unknown'].includes(sensor.state))for(const app of APPS){if(app===SPOTIFY&&away)continue;const e=fromApp(m,sensor,app);if(e)found.push(e);}
   return found.find(live)||found[0]||own;
 }
 

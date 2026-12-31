@@ -30,6 +30,10 @@ describe('music apps on a speaker',()=>{
     const e=musicOn(hass(ent(TABLET,'off'),ent(SENSOR,'Playing',{...session('com.google.android.youtube','Playing'),...session(YTM,'Stopped')})),m);
     expect(e?.state).toBe('off');
   });
+  test('a sensor that went silent long ago is not believed',()=>{
+    const e=musicOn(hass(ent(TABLET,'off'),{...ent(SENSOR,'Playing',session(YTM,'Playing')),last_updated:new Date(Date.now()-3600e3).toISOString()}),m);
+    expect(e?.state).toBe('off');
+  });
   test('music that is on wins over music that is paused',()=>{
     const e=musicOn(hass(ent(TABLET,'off'),ent(SPOTIFY,'paused',{source:'Tablet',media_title:'Old'}),ent(SENSOR,'Playing',session(YTM,'Playing','New'))),m);
     expect(e?.attributes.media_title).toBe('New');

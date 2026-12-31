@@ -149,5 +149,7 @@ export function speakerKind(media: {entity: string; name: string}, hass?: Hass) 
   if (maker === 'sonos' || (!maker && name.includes('sonos'))) return speaker('sonos-one.webp');
   if (cls === 'speaker' || cls === 'receiver' || /(?:sound-?bar|speaker)/.test(model)) return speaker();
   if (!cls && TV_MAKERS.has(maker)) return screen;
+  if (/tablet|ipad/.test(name)) return {...speaker(), glyph: 'mdi:tablet'};
+  if (/display|nest[ _]hub|echo[ _]show/.test(name)) return {...speaker(), glyph: 'mdi:monitor-speaker'};
   return /(^|[^a-z])tv([^a-z]|$)/.test(name) ? screen : speaker();
 }
