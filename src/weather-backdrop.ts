@@ -15,6 +15,7 @@ const SKIES: Record<string, Sky> = {
   exceptional: 'cloudy', fog: 'fog', rainy: 'rain', pouring: 'pour', hail: 'sleet', lightning: 'storm', 'lightning-rainy': 'storm',
   snowy: 'snow', 'snowy-rainy': 'sleet',
 };
+/** `windy`: gusts blow across and the clouds hurry. */
 export interface Scene { sky: Sky; night: boolean; windy: boolean; }
 
 /** What to draw, or undefined while the weather is unknown. */
@@ -25,17 +26,18 @@ export function sceneFor(weather: Entity | undefined, sunDown: boolean): Scene |
 }
 
 /** Layers of each sky, back to front. */
-export function layersFor({ sky, night }: Scene): string[] {
+export function layersFor({ sky, night, windy }: Scene): string[] {
   const sun = night ? 'moon' : 'sun';
   const stars = night ? ['stars', 'stars twinkle'] : [];
+  const wind = windy ? ['gusts'] : [];
   return {
     clear: [...stars, sun],
-    partly: [...stars, sun, 'clouds'],
-    cloudy: ['clouds', 'clouds low'],
-    fog: ['clouds', 'mist'],
+    partly: [...stars, sun, 'clouds', ...wind],
+    cloudy: ['clouds low', 'clouds', ...wind],
+    fog: ['mist', 'mist low'],
     rain: ['clouds', 'rain far', 'rain near'],
     pour: ['clouds', 'rain far', 'rain near heavy'],
-    storm: ['clouds', 'flash', 'rain far', 'rain near heavy'],
+    storm: ['flash', 'clouds', 'bolt', 'rain far', 'rain near heavy'],
     snow: ['clouds', 'snow far', 'snow near'],
     sleet: ['clouds', 'rain far', 'snow near'],
   }[sky];
@@ -66,39 +68,64 @@ function dots(count: number, min: number, max: number, seed: number, color: stri
   return picture(W, H, body);
 }
 
+/** One puffy cloud, lit from above. A heavy one hangs upside down from the top edge, so its round side shows. */
+function cloud(dark: boolean, heavy: boolean) {
+  const [top, base] = dark ? (heavy ? ['#4a5868', '#2a333f'] : ['#5d6d80', '#36424f']) : heavy ? ['#e9eef2', '#8d9dac'] : ['#ffffff', '#cbdae6'];
+  return picture(560, 230, `<linearGradient id="g" x2="0" y2="1"><stop offset=".1" stop-color="${heavy ? base : top}"/><stop offset="1" stop-color="${heavy ? top : base}"/></linearGradient><path${heavy ? ' transform="matrix(1 0 0 -1 0 230)"' : ''} fill="url(#g)" d="M92 214a62 62 0 0 1-6-124 84 84 0 0 1 142-46 104 104 0 0 1 184 34 70 70 0 0 1 72 26 56 56 0 0 1-8 110z"/>`);
+}
+/** Long soft streaks that cross with the wind. */
+function gusts(dark: boolean) {
+  const r = dice(97), ink = dark ? '#c9dcec' : '#ffffff';
+  let body = `<linearGradient id="g"><stop stop-color="${ink}" stop-opacity="0"/><stop offset=".6" stop-color="${ink}"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient>`;
+  for (let i = 0; i < 11; i++) { const l = 160 + r() * 240; body += `<rect x="${n(r() * (900 - l))}" y="${n(20 + i * 56 + r() * 30)}" width="${n(l)}" height="${n(2 + r() * 2)}" rx="2" fill="url(#g)" opacity="${n(.5 + r() * .5)}"/>`; }
+  return picture(900, 640, body);
+}
+const bolt = () => picture(150, 260, '<path fill="#fff3b8" stroke="#ffd84a" stroke-width="3" stroke-linejoin="round" d="M92 4 30 128h42L44 256l86-152H84z"/>');
+const moon = () => picture(120, 120, '<path fill="#f4eed8" d="M76 12a50 50 0 1 0 34 72A44 44 0 0 1 76 12z"/>');
+
 /** Picture for a layer; those without one are plain gradients in home.css. */
-function pictureFor(layer: string, dark: boolean) {
-  const drop = dark ? '#c3dcf5' : '#50789f', flake = '#ffffff';
+function pictureFor(layer: string, dark: boolean, heavy: boolean) {
+  const drop = dark ? '#d3e8fb' : '#2f628f', flake = '#ffffff', star = '#fff6e6';
   switch (layer) {
-    case 'rain far': return rain(34, 46, 1.2, 11, drop);
-    case 'rain near': return rain(16, 84, 1.8, 23, drop);
-    case 'rain near heavy': return rain(34, 104, 2, 37, drop);
-    case 'snow far': return dots(46, 1.2, 2.6, 41, flake, true);
-    case 'snow near': return dots(20, 3, 6.5, 53, flake, true);
-    case 'stars': return dots(54, .5, 1.3, 67, '#fff6e6', false);
-    case 'stars twinkle': return dots(16, .9, 1.8, 79, '#fff6e6', false);
+    case 'rain far': return rain(44, 60, 1.6, 11, drop);
+    case 'rain near': return rain(26, 110, 2.6, 23, drop);
+    case 'rain near heavy': return rain(48, 140, 3, 37, drop);
+    case 'snow far': return dots(60, 2, 4, 41, flake, true);
+    case 'snow near': return dots(30, 5, 11, 53, flake, true);
+    case 'stars': return dots(80, .7, 1.8, 67, star, false);
+    case 'stars twinkle': return dots(26, 2, 5, 79, star, true);
+    case 'clouds': case 'clouds low': return cloud(dark, heavy);
+    case 'gusts': return gusts(dark);
+    case 'bolt': return bolt();
+    case 'moon': return moon();
     default: return '';
   }
 }
 
 export class WeatherBackdrop {
+  /** The colors of the sky. */
   readonly element = el('div', 'bd-weather-layer');
+  /** What moves in it, on its own element so the album glow can shine between the two. */
+  readonly front = el('div', 'bd-weather-front');
   private shown = '';
-  constructor() { this.element.setAttribute('aria-hidden', 'true'); }
+  constructor() { this.element.setAttribute('aria-hidden', 'true'); this.front.setAttribute('aria-hidden', 'true'); }
 
   /** Shows a scene; without one (another backdrop is chosen) the layers go, so nothing keeps moving unseen. */
   update(scene: Scene | undefined, dark: boolean) {
     const key = scene ? `${scene.sky}|${scene.night}|${scene.windy}|${dark}` : '';
     if (key === this.shown) return;
     this.shown = key;
-    if (!scene) { this.element.replaceChildren(); return; }
-    this.element.dataset.sky = scene.sky;
-    this.element.dataset.time = scene.night ? 'night' : 'day';
-    this.element.toggleAttribute('data-windy', scene.windy);
-    this.element.replaceChildren(...layersFor(scene).map(layer => {
+    if (!scene) { this.front.replaceChildren(); return; }
+    for (const node of [this.element, this.front]) {
+      node.dataset.sky = scene.sky;
+      node.dataset.time = scene.night ? 'night' : 'day';
+      node.toggleAttribute('data-windy', scene.windy);
+    }
+    const heavy = !['partly', 'cloudy'].includes(scene.sky);
+    this.front.replaceChildren(...layersFor(scene).map(layer => {
       const node = el('div', `wx ${layer.split(' ').map(part => `wx-${part}`).join(' ')}`);
-      const image = pictureFor(layer, dark);
-      if (image) node.style.backgroundImage = image;
+      const image = pictureFor(layer, dark, heavy);
+      if (image) node.style.setProperty('--picture', image);
       return node;
     }));
   }

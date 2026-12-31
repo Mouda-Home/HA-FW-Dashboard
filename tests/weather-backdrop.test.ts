@@ -20,9 +20,10 @@ describe('weather backdrop',()=>{
     expect(layersFor(sceneFor(weather('partlycloudy'),true)!)).toContain('stars');
     expect(layersFor(sceneFor(weather('sunny'),false)!)).toEqual(['sun']);
   });
+  test('gusts only when it is windy',()=>{expect(layersFor(sceneFor(weather('windy'),false)!)).toContain('gusts');expect(layersFor(sceneFor(weather('partlycloudy'),false)!)).not.toContain('gusts');});
   test('unknown weather draws nothing',()=>{for(const s of ['unavailable','unknown',''])expect(sceneFor(weather(s),false)).toBeUndefined();expect(sceneFor(undefined,true)).toBeUndefined();});
   test('layers are kept while the weather stays the same and dropped when hidden',()=>{
-    const b=new WeatherBackdrop();const rain=sceneFor(weather('rainy'),false)!;b.update(rain,false);const first=b.element.firstChild;b.update({...rain},false);expect(b.element.firstChild).toBe(first);b.update(undefined,false);expect(b.element.childElementCount).toBe(0);
+    const b=new WeatherBackdrop();const rain=sceneFor(weather('rainy'),false)!;b.update(rain,false);const first=b.front.firstChild;b.update({...rain},false);expect(b.front.firstChild).toBe(first);b.update(undefined,false);expect(b.front.childElementCount).toBe(0);
   });
   test('the page follows the weather and keeps the last sky through a gap',()=>{
     const h=home('snowy','above_horizon');expect(h.page().classList.contains('bd-weather')).toBe(true);expect(h.root.querySelectorAll('.wx-snow').length).toBe(2);
@@ -30,7 +31,7 @@ describe('weather backdrop',()=>{
   });
   test('stone shows until the weather is known',()=>{const h=home('unavailable','above_horizon');expect(h.page().classList.contains('no-weather')).toBe(true);h.set('sunny');expect(h.page().classList.contains('no-weather')).toBe(false);});
   test('a background picked before stays, with no weather layers running',()=>{
-    localStorage.setItem('flatwhite-home',JSON.stringify({backdrop:'coffee'}));const h=home('rainy','above_horizon');expect(h.page().classList.contains('bd-coffee')).toBe(true);expect(h.layer().childElementCount).toBe(0);
+    localStorage.setItem('flatwhite-home',JSON.stringify({backdrop:'coffee'}));const h=home('rainy','above_horizon');expect(h.page().classList.contains('bd-coffee')).toBe(true);expect(h.root.querySelector('.bd-weather-front')!.childElementCount).toBe(0);
     h.root.querySelector<HTMLButtonElement>('.swatch-weather')!.click();expect(h.root.querySelectorAll('.wx-rain').length).toBe(2);
   });
   test('no weather entity: stone, and no weather choice',()=>{const h=home('rainy','above_horizon',{});expect(h.page().classList.contains('bd-stone')).toBe(true);expect(h.root.querySelector('.swatch-weather')).toBeNull();});
