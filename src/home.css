@@ -262,14 +262,6 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
   padding: 8px 12px; border-radius: 999px; text-overflow: ellipsis; box-shadow: inset 0 0 0 1px var(--rim-low);
 }
 .media-selector option { background: #fff; color: #12161d; }
-.media-display { display: flex; align-items: center; gap: 18px; margin: 26px 0 20px; min-width: 0; }
-.album { flex: 0 0 96px; height: 96px; display: grid; place-items: center; background: var(--well); border-radius: 22px; overflow: hidden; box-shadow: 0 14px 28px -14px var(--drop), inset 0 0 0 1px var(--rim-low); }
-.album img { width: 100%; height: 100%; object-fit: cover; }
-.album-fallback { color: var(--muted); display: grid; place-items: center; }
-.album-fallback ha-icon { --mdc-icon-size: 38px; }
-.track { min-width: 0; }
-.track-title { font-size: 21px; letter-spacing: -.025em; font-weight: 650; line-height: 1.22; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.track-artist { color: var(--muted); font-size: 14px; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .transport { display: flex; align-items: center; justify-content: center; gap: 22px; margin: auto 0 18px; }
 .transport .icon-button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; }
 @media (hover: hover) { .transport .icon-button:hover:not(:disabled) { background: var(--well); } }
@@ -283,8 +275,6 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 .volume { display: flex; align-items: center; gap: 12px; color: var(--muted); }
 .volume input { flex: 1; min-width: 0; --h: 10px; }
 .volume-value { font-size: 12px; font-weight: 600; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
-.open-player { align-self: center; margin-top: 14px; font-size: 12px; font-weight: 600; border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; }
-@media (hover: hover) { .open-player:hover { background: var(--well); color: var(--fg); } }
 
 /* ---------- Lights ---------- */
 .lights-section { margin-top: 6px; }
@@ -531,7 +521,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
   .backdrop-view > * { transition: opacity .9s cubic-bezier(.2, .8, .2, 1); }
   .tiltable { transition: transform .65s cubic-bezier(.16, 1, .3, 1), background .45s cubic-bezier(.2, .8, .2, 1), box-shadow .6s cubic-bezier(.16, 1, .3, 1); }
   .tiltable.pressed { transition-duration: .12s; }
-  .power-toggle, .nav-item, .theme-button, .swatch, .weather-compact, .open-player, .transport .icon-button, .play-button {
+  .power-toggle, .nav-item, .theme-button, .swatch, .weather-compact, .track, .transport .icon-button, .play-button {
     transition: background-color .25s cubic-bezier(.2, .8, .2, 1), color .25s, box-shadow .35s cubic-bezier(.2, .8, .2, 1), transform .2s;
   }
   button:active:not(:disabled) { transform: scale(.95); }
@@ -547,17 +537,16 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 }
 .dark .media-card > .media-glow { filter: blur(54px) saturate(1.6) brightness(1); opacity: .3; }
 @media (prefers-reduced-motion: no-preference) { .media-card > .media-glow { transition: opacity .6s ease; } }
-.speakers { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; margin-top: 16px; border-radius: 22px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
+.speakers { display: flex; gap: 6px; }
 .speaker {
-  -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted);
-  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border-radius: 18px; min-width: 0; font-size: 12px; font-weight: 600;
+  -webkit-appearance: none; appearance: none; border: 0; background: var(--well); color: var(--muted); box-shadow: inset 0 0 0 1px var(--rim-low);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 0; height: 52px; padding: 0 6px; border-radius: 20px; min-width: 0; font-size: 12px; font-weight: 600;
 }
-.speaker-photo { height: 40px; width: 56px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .24)); }
+.speaker-photo { height: 20px; width: 20px; object-fit: contain; flex: none; }
 .speaker-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) { .speaker:hover:not(.selected) { background: var(--well-hover); } }
 .speaker.selected { background: var(--raised); color: var(--fg); box-shadow: inset 0 1px 0 var(--rim), 0 6px 16px -8px var(--drop); }
-.speaker.playing .speaker-name::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--active); vertical-align: middle; box-shadow: 0 0 8px var(--glow); }
-.media-display { margin: 20px 0 18px; }
+.speaker.playing .speaker-name::after { content: ''; display: inline-block; position: absolute; top: 8px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--active); box-shadow: 0 0 8px var(--glow); }
 
 /* ---------- Live activities ---------- */
 .activities { display: flex; gap: 10px; margin: -8px 0 24px; overflow-x: auto; padding: 4px 4px 12px; scrollbar-width: none; }
@@ -629,8 +618,8 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 @media (hover: hover) { .room-toggle:hover:not(:disabled) { background: var(--well-hover); color: var(--fg); } }
 .room-toggle.on { color: var(--active-fg); background: var(--active); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 16px -6px var(--glow); }
 
-.speaker-glyph { height: 40px; display: grid; place-items: center; color: var(--muted); }
-.speaker-glyph ha-icon { --mdc-icon-size: 30px; }
+.speaker-glyph { flex: none; display: grid; place-items: center; color: var(--muted); }
+.speaker-glyph ha-icon { --mdc-icon-size: 18px; }
 .speaker-photo[hidden], .speaker-glyph[hidden] { display: none; }
 
 /* Rooms sits beside the weather: let the weather set the row's height and scroll the room list inside it. */
@@ -661,10 +650,6 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .light-tile:not(.on) .brightness { opacity: .5; }
 /* Every card title the same size as the appliance cards. */
 .media-card h2 { font-size: 22px; letter-spacing: -.02em; }
-/* Listening: the track sits in the middle of the space instead of leaving a hole above the controls. */
-.media-display { margin: auto 0; }
-.album { flex-basis: 112px; height: 112px; border-radius: 24px; }
-.transport { margin: 0 0 18px; }
 /* The live strip fades out at the edge instead of chopping a capsule in half. */
 .activities { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); padding-right: 56px; }
 .room-count { font-size: 12px; }
@@ -837,7 +822,6 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .extra-readings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .vehicle-openings { margin-top: 0; }
 .brightness[hidden] { display: none; }
-.media-display { padding-top: 16px; }
 /* The two-column page (a tablet, or a desktop beside Home Assistant's sidebar): weather, rooms, climate, lights and
  * plugs take the full width, so the remaining cards pair up and no row is left half empty. */
 @container (max-width: 1060px) {
@@ -898,3 +882,22 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .settings-looks .theme-button { width: 42px; height: 42px; }
 .settings-looks .selected { background: var(--fg); color: #f8f4ef; }
 .dark .settings-looks .selected { color: #33261f; }
+
+/* ---------- Listening: the album cover fills the card ---------- */
+.media-card { --scrim: 250, 246, 241; padding: 24px 24px 22px; gap: 14px; min-height: 450px; }
+.dark .media-card { --scrim: 28, 20, 16; }
+.media-card > .album { position: absolute; inset: 0 0 116px; z-index: 0; display: grid; place-items: center; pointer-events: none; }
+.media-card:not(.covered) > .album { bottom: 190px; }
+.album img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+/* Words stay readable on any cover. */
+.covered > .album::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 28%, rgba(var(--scrim), .74) 56%, rgba(var(--scrim), .9) 76%, transparent); }
+.album-fallback { color: var(--muted); opacity: .4; }
+.album-fallback ha-icon { --mdc-icon-size: 92px; }
+.covered .media-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.track { display: block; margin: auto 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; min-width: 0; }
+.track-title { font-size: 26px; letter-spacing: -.03em; font-weight: 680; line-height: 1.16; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.track-artist { display: block; font-size: 15px; margin-top: 4px; opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-time { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.track-bar { flex: 1; height: 5px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--fg) 22%, transparent); }
+.track-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fg); }
+.media-card .transport { margin: 0; }
