@@ -56,6 +56,35 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; box-shadow: 0 0 10px -2px rgba(255, 255, 255, .5); }
 .dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--glass-strong), 0 1px 4px rgba(0, 0, 0, .3); }
 
+/* Sun and moon: today's path of the sun, and tonight's moon */
+.sky { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 26px; padding: 14px 20px 12px; border-radius: 22px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); --sun: #e08600; --moon: #fff; --moon-shade: rgba(38, 50, 78, .55); }
+.dark .sky { --sun: #ffb648; --moon: #f4eed8; --moon-shade: rgba(255, 255, 255, .13); }
+.arc { position: relative; height: 72px; }
+.arc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.arc path, .arc line { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.horizon { stroke: var(--muted); stroke-width: 1; opacity: .45; }
+.path { stroke: var(--muted); stroke-width: 2.5; opacity: .4; }
+.passed { stroke: var(--sun); stroke-width: 3; }
+.sun-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #ffe9a8, #ffb340 60%, #ff9a1f); box-shadow: 0 0 0 5px rgba(255, 179, 64, .28), 0 0 22px 4px rgba(255, 170, 50, .6); }
+/* After sunset the sun is a quiet marker under the horizon and the moon takes the light. */
+.sky[data-sun=down] .passed { opacity: .45; }
+.sky[data-sun=down] .sun-dot { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--sun); box-shadow: 0 0 0 3px var(--glass-strong); }
+.sun-times { position: relative; height: 20px; margin-top: 4px; }
+.sun-time { position: absolute; left: clamp(44px, var(--at), calc(100% - 44px)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sun-time ha-icon { --mdc-icon-size: 18px; color: var(--sun); }
+.moon { display: flex; align-items: center; gap: 14px; padding-left: 26px; border-left: 1px solid var(--rim-low); }
+.disc { flex: none; width: 56px; height: 56px; overflow: visible; }
+.shade { fill: var(--moon-shade); }
+.lit { fill: var(--moon); }
+.sky[data-sun=down] .disc { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--moon) 60%, transparent)); }
+.moon-words { display: grid; gap: 1px; white-space: nowrap; }
+.moon-label, .moon-lit { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.moon-name { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+
+@container (max-width: 480px) {
+  .sky { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-inline: 14px; }
+  .moon { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--rim-low); }
+}
 @container (max-width: 640px) {
   .weather { grid-template-columns: 1fr; }
   .hours { margin-top: 0; }

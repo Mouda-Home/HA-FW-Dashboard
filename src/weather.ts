@@ -1,5 +1,6 @@
 import { uiLocale, bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, moreInfo, setAttr, setChildren, setStyleProp, setText, type Hass, type Entity } from './types';
+import { GROUND, TALL, WIDE, moonAngle, moonLit, moonName, moonPath, pathY, sunDay, sunIsUp, sunPath, type SunDay } from './sun-moon';
 import css from './weather.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
 
@@ -59,13 +60,15 @@ function tempColor(t: number) {
   return `rgb(${stops[stops.length - 1][1]})`;
 }
 
-function isNight(when: Date) { const h = when.getHours(); return h < 7 || h >= 19; }
+const svg = (tag: string, attributes: Record<string, string>) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v); return e; };
 
 export class FlatwhiteWeatherCard extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private config: WeatherConfig = { entity: '' };
   private data?: Hass;
   private nodes: Record<string, HTMLElement> = {};
+  private drawn: Record<'path' | 'passed' | 'moon', Element> | undefined;
+  private day?: { key: string; sun: SunDay };
   private daily: Forecast[] = [];
   private hourly: Forecast[] = [];
   private fetchedFor = '';
@@ -145,9 +148,83 @@ export class FlatwhiteWeatherCard extends HTMLElement {
     this.nodes.days = el('div', 'days');
     bindTranslation(this.nodes.days, 'Next days', 'aria-label');
 
-    card.append(left, this.nodes.days);
+    card.append(left, this.nodes.days, this.buildSky());
     this.root.replaceChildren(style, card);
     this.applyAppearance();
+  }
+
+  /** The sun's path from midnight to midnight, and tonight's moon. */
+  private buildSky() {
+    const sky = this.nodes.sky = el('div', 'sky');
+    sky.setAttribute('role', 'img');
+    const sun = el('div', 'sun');
+    const chart = el('div', 'arc');
+    const lines = svg('svg', { viewBox: `0 0 ${WIDE} ${TALL}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const path = svg('path', { class: 'path' }), passed = svg('path', { class: 'passed' });
+    lines.append(svg('line', { class: 'horizon', x1: '0', x2: String(WIDE), y1: String(GROUND), y2: String(GROUND) }), path, passed);
+    this.nodes.sun = el('span', 'sun-dot');
+    chart.append(lines, this.nodes.sun);
+    const times = this.nodes.times = el('div', 'sun-times');
+    for (const [key, glyph] of [['rise', 'mdi:weather-sunset-up'], ['set', 'mdi:weather-sunset-down']]) {
+      const time = this.nodes[key] = el('span', 'sun-time');
+      time.append(icon(glyph), this.nodes[`${key}Text`] = el('span'));
+      times.append(time);
+    }
+    sun.append(chart, times);
+    const moon = el('div', 'moon');
+    const disc = svg('svg', { viewBox: '0 0 48 48', class: 'disc', 'aria-hidden': 'true' });
+    const lit = svg('path', { class: 'lit' });
+    disc.append(svg('circle', { class: 'shade', cx: '24', cy: '24', r: '22' }), lit);
+    const words = el('div', 'moon-words');
+    words.append(el('span', 'moon-label', 'Tonight'), this.nodes.phase = el('span', 'moon-name'), this.nodes.lit = el('span', 'moon-lit'));
+    moon.append(disc, words);
+    sky.append(sun, moon);
+    this.drawn = { path, passed, moon: lit };
+    return sky;
+  }
+
+  /** The home's coordinates, which Home Assistant gives every card. */
+  private get home() {
+    const { latitude, longitude } = this.data?.config ?? {};
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { lat: latitude!, lon: longitude! } : undefined;
+  }
+  private isNight(when: Date) {
+    const home = this.home;
+    if (home) return !sunIsUp(when.getTime(), home.lat, home.lon);
+    const h = when.getHours();
+    return h < 7 || h >= 19;
+  }
+
+  private renderSky(now: Date) {
+    const n = this.nodes, home = this.home, drawn = this.drawn!;
+    n.sky.hidden = !home;
+    if (!home) return;
+    const { lat, lon } = home, at = now.getTime(), up = sunIsUp(at, lat, lon);
+    const key = `${now.toDateString()}|${lat}|${lon}`;
+    if (this.day?.key !== key) this.day = { key, sun: sunDay(now, lat, lon) };
+    const sun = this.day.sun, across = (time: number) => (time - sun.start) / (sun.end - sun.start) * 100;
+    setAttr(n.sky, 'data-sun', up ? 'up' : 'down');
+    setAttr(drawn.path, 'd', sunPath(sun, sun.end, up));
+    setAttr(drawn.passed, 'd', sunPath(sun, at, up));
+    setStyleProp(n.sun, 'left', `${across(at).toFixed(1)}%`);
+    setStyleProp(n.sun, 'top', `${(pathY(at, sun, up) / TALL * 100).toFixed(1)}%`);
+    const format = new Intl.DateTimeFormat(this.locale, { hour: 'numeric', minute: '2-digit' });
+    const spoken: string[] = [];
+    for (const [key, word] of [['rise', 'Sunrise'], ['set', 'Sunset']] as const) {
+      const time = sun[key];
+      n[key].hidden = time === undefined;
+      if (time === undefined) continue;
+      setText(n[`${key}Text`], format.format(time));
+      setAttr(n[key], 'title', word);
+      setStyleProp(n[key], '--at', `${across(time).toFixed(1)}%`);
+      spoken.push(`${translate(word)} ${format.format(time)}`);
+    }
+    // By day, the moon as it will be when the sun goes down.
+    const angle = moonAngle(up && sun.set && sun.set > at ? sun.set : at), lit = `${Math.round(moonLit(angle) * 100)}% lit`;
+    setAttr(drawn.moon, 'd', moonPath(angle, 24, 22, lat < 0));
+    setText(n.phase, moonName(angle));
+    setText(n.lit, lit);
+    setAttr(n.sky, 'aria-label', [...spoken, translate(moonName(angle)), translate(lit)].join(', '));
   }
 
   private async fetchForecasts() {
@@ -175,7 +252,7 @@ export class FlatwhiteWeatherCard extends HTMLElement {
 
   private look(condition = '', when = new Date()) {
     const [day, night, tint] = LOOK[condition] ?? ['mdi:weather-cloudy', 'mdi:weather-cloudy', '#9aa7b9'];
-    return { glyph: isNight(when) ? night : day, tint };
+    return { glyph: this.isNight(when) ? night : day, tint };
   }
 
   private render() {
@@ -186,6 +263,7 @@ export class FlatwhiteWeatherCard extends HTMLElement {
     const unit = a.temperature_unit || '°C';
     const now = new Date();
     const cond = e.state;
+    this.renderSky(now);
     const lk = this.look(cond, now);
     setChildren(n.glyph, lk.glyph, () => [icon(lk.glyph)]);
     setStyleProp(n.glyph, '--tint', lk.tint);
