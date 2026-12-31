@@ -766,15 +766,14 @@ main > :has(+ .dock) { margin-bottom: 30px; }
   .vehicle-row:has(> .solid) .vehicle-facts { padding-top: 0; }
   .vehicle-row:has(> .solid) .vehicle-line { grid-template-columns: 1fr 1fr; align-items: start; }
 }
-/* Two cards across an upright tablet: the car moves right and gets a little smaller, clear of the facts. */
+/* Two cards across an upright tablet: the facts wrap into a narrow column and the car fills the rest. */
 @container page (min-width: 481px) {
   .vehicle-card { container: vehicle / inline-size; }
 }
-@container vehicle (max-width: 460px) {
-  .vehicle-row:has(> .solid) { grid-template-columns: 100px minmax(0, 1fr); }
-  .vehicle-row:has(> .solid) .vehicle-id > * { white-space: nowrap; }
-  .vehicle-row:has(> .solid) .vehicle-line .extra-value { white-space: nowrap; font-size: 26px; }
-  .vehicle-model-box.solid { justify-self: end; width: min(325px, 100% + 66px); margin: 14px -36px -14px 0; }
+@container vehicle (max-width: 380px) {
+  .vehicle-row:has(> .solid) { grid-template-columns: min-content minmax(0, 1fr); }
+  .vehicle-row:has(> .solid) .vehicle-running { width: 0; }
+  .vehicle-model-box.solid { justify-self: end; width: calc(100cqi + 42px); margin: -6px -51px -14px 0; }
 }
 .switch-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--well); }
 .switch-name { flex: 1; text-align: left; border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; }
