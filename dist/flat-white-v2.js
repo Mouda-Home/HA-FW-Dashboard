@@ -1926,11 +1926,11 @@ main > :has(+ .dock) { margin-bottom: 30px; }
   .vehicle-row:has(> .solid) .vehicle-facts { padding-top: 0; }
   .vehicle-row:has(> .solid) .vehicle-line { grid-template-columns: 1fr 1fr; align-items: start; }
 }
-/* Two cards across an upright tablet: the facts wrap into a narrow column and the car fills the rest. */
+/* Two cards across an upright tablet (a card up to 372px wide): the facts wrap into a narrow column and the car fills the rest. */
 @container page (min-width: 481px) {
   .vehicle-card { container: vehicle / inline-size; }
 }
-@container vehicle (max-width: 380px) {
+@container vehicle (max-width: 340px) {
   .vehicle-row:has(> .solid) { grid-template-columns: min-content minmax(0, 1fr); }
   .vehicle-row:has(> .solid) .vehicle-running { width: 0; }
   .vehicle-model-box.solid { justify-self: end; width: calc(100cqi + 42px); margin: -6px -51px -14px 0; }
