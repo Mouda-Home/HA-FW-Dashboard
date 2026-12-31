@@ -4,6 +4,8 @@
 >
 > Added options: `tvs` (a card per TV, each with an optional `remote` entity for arrows, OK, Back, Home, the input list and Settings, `inputs` as `{ name, key }` pairs that send a remote key, and `apps` as `{ name, id }` pairs), `purifier` (with an optional 3D `model` described below), `vehicle` (status only, with an optional `refresh` button entity that asks the car for a new reading, and a `model` drawing described below), `switches`, `fan` / `switches` and an optional 3D `model` on each `climate` entry (described below), `server`, `pc` (a computer in 3D, described below), and `doorbell`.
 >
+> Each TV under `tvs` is drawn in 3D, lit while it's on and dark while it's off. Its size and kind (OLED or LED) are read from a Samsung model number; for other TVs set `model: { size: 65, type: led }`. `model: { motion: false }` keeps it still and `model: false` goes back to the flat one. Home Assistant can't see what is playing, so the picture is made up. With a `daily` picture the flat TV stays.
+>
 > `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
 > Tap a number to see its last 24 hours: the purifier's readings, the computer's, the car's, the speed test's and the room temperature on a climate tile. The line is a smoothed average and the faint band reaches the lowest and highest readings. It reads Home Assistant's own history, so an entity left out of the recorder has nothing to show.

@@ -105,3 +105,14 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .has-pad .set { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 18px; }
 .has-pad .caption { grid-row: 2; }
 @container (max-width: 320px) { .has-pad .set { grid-template-columns: minmax(0, 1fr); } .has-pad .caption { grid-row: auto; } }
+
+/* v2: the TV in 3D. It reaches a little past its column, into the card's empty edges. */
+.tv-model { position: relative; width: calc(100% + 32px); max-width: 430px; margin: -14px -10px -14px -22px; aspect-ratio: 1.42; pointer-events: none; }
+.tv-model > * { display: block; width: 100%; height: 100%; }
+.tv-model::before { content: ''; position: absolute; inset: 2% -4% 4%; width: auto; height: auto; border-radius: 50%; background: radial-gradient(closest-side, rgba(120, 130, 255, .34), transparent); opacity: 0; transition: opacity .8s ease; }
+.tv-model.on::before { opacity: 1; }
+.tv-model > canvas { position: relative; }
+.tv-flat .lit { fill: #08090b; transition: fill .6s ease; }
+.tv-flat .glow { fill: transparent; }
+.on > .tv-flat .lit { fill: #4a6fe0; }
+.on > .tv-flat .glow { fill: rgba(120, 130, 255, .3); }

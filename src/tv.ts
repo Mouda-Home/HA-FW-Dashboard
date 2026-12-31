@@ -2,6 +2,7 @@ import { bindTranslation, t as translate, setLocale } from './i18n';
 import { el, icon, connected, emitError, fillRanges, setChildren, setText, syncRange, throttle, type Hass, type Entity } from './types';
 import css from './tv.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
+import { TvModel, tvShape, type TvModelConfig } from './tv-model';
 import { photo as photoUrl, hasPhoto, knownRatio, reserveBox } from './photos';
 
 /** Where the screen sits inside tv.webp, in % of the photo. Set `screen` to match your own photo. */
@@ -21,6 +22,8 @@ export interface TvConfig {
   apps?: { name: string; id: string }[];
   /** v2: input buttons, each sending a remote key; they replace the source menu. */
   inputs?: { name: string; key: string }[];
+  /** v2: the TV in 3D, lit while it's on, in place of the photo. */
+  model?: TvModelConfig | false;
   /** Site that publishes latest.webp and history.json. */
   daily?: string;
   /**
@@ -72,6 +75,7 @@ export class FlatwhiteTvCard extends HTMLElement {
   private config: TvConfig = { entity: '' };
   private data?: Hass;
   private nodes: Record<string, HTMLElement> = {};
+  private model?: TvModel;
   private busy = false;
   private wakeTimer?: number;
   private dailyDay = '';
@@ -104,6 +108,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     const dark = this.getAttribute('appearance') === 'dark';
     card.classList.toggle('dark', dark);
     card.classList.toggle('light', !dark);
+    if (this.data) this.update();
   }
 
   private build() {
@@ -144,10 +149,13 @@ export class FlatwhiteTvCard extends HTMLElement {
       screen.style.width = on ? `${box.width}%` : '';
       screen.style.height = on ? `${box.height}%` : '';
     };
-    // Seen before: lay the photo out at once in its remembered shape, so it can't change the card's height.
-    const ratio = knownRatio(url);
-    if (ratio) { reserveBox(photo, ratio); showPhoto(true); }
-    void hasPhoto(url).then((ok) => { if (ok || ratio) showPhoto(ok); });
+    if (this.config.model) this.model = new TvModel(this.config.model.motion !== false);
+    else {
+      // Seen before: lay the photo out at once in its remembered shape, so it can't change the card's height.
+      const ratio = knownRatio(url);
+      if (ratio) { reserveBox(photo, ratio); showPhoto(true); }
+      void hasPhoto(url).then((ok) => { if (ok || ratio) showPhoto(ok); });
+    }
     const art = el('img', 'art');
     bindTranslation(art, '', 'alt');
     art.decoding = 'async';
@@ -156,7 +164,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     this.nodes.art = art;
     screen.append(art);
     frame.append(photo, screen);
-    set.append(frame);
+    set.append(this.model?.element ?? frame);
     this.nodes.caption = el('a', 'caption');
     (this.nodes.caption as HTMLAnchorElement).href = this.site;
     (this.nodes.caption as HTMLAnchorElement).target = '_blank';
@@ -343,6 +351,7 @@ export class FlatwhiteTvCard extends HTMLElement {
     const what = a.media_title || a.app_name || a.source;
     setText(n.status, on ? ['On', what].filter(Boolean).join(' · ') : waking ? 'Turning on…' : state === 'unavailable' ? 'Unavailable' : 'Off');
     n.card.classList.toggle('on', on);
+    this.model?.update({ on, ...tvShape(this.data, this.config.entity, this.config.model || {}) });
     n.power.classList.toggle('active', on);
     bindTranslation(n.power, on ? 'Turn the TV off' : 'Turn the TV on', 'aria-label');
     n.power.setAttribute('aria-pressed', String(on));
