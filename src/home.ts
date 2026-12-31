@@ -250,7 +250,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private tvEntity(){if(this.config.tv)return this.config.tv;return (this.config.media||[]).find(m=>/(^|[._ ])tv($|[._ ])/i.test(m.entity)||/\bTV\b/.test(m.name))?.entity;}
   /** "21.5°" for a room with a thermometer (or an air conditioner that measures), else ''. */
   private roomTemp(id:string){const t=roomTemperature(this.data,id,this.config.temperatures,this.config.climate);return t===undefined?'':degrees(t);}
-  private updateGlow(dark:boolean){const source=connected(this.data)?glowSource(this.data,this.config.media||[],this.selectedMedia):undefined;this.albumGlow?.update(source?.cover,dark);this.root.querySelector('.media-card')?.classList.toggle('glowing',!!source&&source.entity===this.selectedMedia);}
+  private updateGlow(dark:boolean){const source=connected(this.data)?glowSource(this.data,this.config.media||[],this.selectedMedia):undefined;this.albumGlow?.update(source?.cover,dark);this.nodes.page.classList.toggle('album-on',!!source);this.root.querySelector('.media-card')?.classList.toggle('glowing',!!source&&source.entity===this.selectedMedia);}
   private dishPrefix(){return this.config.dishwasher?.match(/^sensor\.(.+)_operation_state$/)?.[1];}
   private showGraph(graph:Graph,target:HTMLElement){if(!this.data)return false;if(!this.history){this.history=new FlatwhiteHistoryPopup();this.root.append(this.history);}return this.history.show(graph,this.data,this.dark(),target);}
   private updateDoorbell(){const config=this.config.doorbell;if(!this.data||!config&&!this.doorbell)return;if(!this.doorbell){this.doorbell=new FlatwhiteDoorbellPopup();this.root.append(this.doorbell);}this.doorbell.update(this.inEditor()?undefined:config,this.data,this.dark());}

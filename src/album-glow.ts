@@ -1,7 +1,7 @@
 import { el, type Hass } from './types';
 
 /**
- * Album art glow: while music plays, the page behind the cards picks up soft colors from the cover.
+ * Album art glow: while music plays, the page behind the cards picks up the colors of the cover.
  *
  * The cover is read once per song, shrunk to a few hundred pixels. The glow itself is plain
  * gradients on two layers that cross-fade, so nothing runs per frame in JavaScript.
@@ -42,11 +42,18 @@ export function coverColors(pixels: ArrayLike<number>): RGB[] {
 }
 
 const luminance = (c: RGB) => c.reduce((sum, v, i) => { const s = v / 255; return sum + [.2126, .7152, .0722][i] * (s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4); }, 0);
-/** Darkens (or, on a light page, lightens) a color until the text straight on the page stays readable over it. */
-export function soften(color: RGB, dark: boolean): RGB {
-  let c = color;
-  for (let i = 0; i < 40 && (dark ? luminance(c) > .075 : luminance(c) < .52); i++) c = c.map(v => dark ? v * .94 : v + (255 - v) * .08) as RGB;
-  return c.map(Math.round) as RGB;
+/**
+ * A bold version of a cover's color: more vivid, and brought to a brightness where it shows on the
+ * page while the text straight on the page (which gets stronger too, see home.css) stays readable.
+ */
+export function bolden(color: RGB, dark: boolean): RGB {
+  const [low, high] = dark ? [.07, .125] : [.4, .56];
+  const mean = (color[0] + color[1] + color[2]) / 3;
+  let c = color.map(v => Math.min(255, Math.max(0, mean + (v - mean) * 1.4))) as RGB;
+  for (let i = 0; i < 60 && luminance(c) > high; i++) c = c.map(v => v * .96) as RGB;
+  // Brighten the color itself as far as it goes, and only then mix in white: that keeps it from turning pale.
+  for (let i = 0; i < 120 && luminance(c) < low; i++) c = (Math.max(...c) < 245 ? c.map(v => (v + .5) * 1.04) : c.map(v => v + (255 - v) * .04)) as RGB;
+  return c.map(v => Math.round(Math.min(255, v))) as RGB;
 }
 
 async function readCover(src: string): Promise<RGB[]> {
@@ -63,7 +70,7 @@ async function readCover(src: string): Promise<RGB[]> {
 
 export class AlbumGlow {
   readonly element = el('div', 'bd-glow-layer');
-  private layers = [el('div', 'glow'), el('div', 'glow')];
+  private layers = [el('div', 'album-glow'), el('div', 'album-glow')];
   private cover = '';
   private colors: RGB[] = [];
   private shown = '';
@@ -84,7 +91,7 @@ export class AlbumGlow {
   private paint() {
     this.element.classList.toggle('on', !!this.colors.length);
     if (!this.colors.length) return;
-    const [a, b = a, c = b] = this.colors.map(color => `rgb(${soften(color, this.dark).join(' ')})`);
+    const [a, b = a, c = b] = this.colors.map(color => `rgb(${bolden(color, this.dark).join(' ')})`);
     const key = [a, b, c].join();
     if (key === this.shown) return;
     this.shown = key;
