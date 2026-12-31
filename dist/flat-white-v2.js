@@ -1255,6 +1255,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 /* Album art glow (album-glow.ts): colors of the cover over the backdrop while music plays. */
 .backdrop-view > .bd-glow-layer { pointer-events: none; }
 .backdrop-view > .bd-glow-layer.on { opacity: 1; }
+/* Rain, snow, stars, lightning and fireworks stay in front of the colors; sun, moon, clouds and mist lie under them. */
+.wx-rain, .wx-snow, .wx-stars, .wx-flash, .backdrop-view > .bd-fireworks { z-index: 1; }
 .album-glow {
   position: absolute; inset: -12%; opacity: 0;
   background:
