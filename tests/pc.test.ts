@@ -2,7 +2,7 @@ import {afterAll,describe,expect,setSystemTime,test} from 'bun:test';
 import {GlobalRegistrator} from '@happy-dom/global-registrator';
 GlobalRegistrator.register({url:'http://localhost/'});
 afterAll(()=>GlobalRegistrator.unregister());
-const {PcSection,celsius,heat,useText,valueText}=await import('../src/pc');
+const {PcSection,awayText,celsius,heat,useText,valueText}=await import('../src/pc');
 const {discover}=await import('../src/discover');
 
 const e=(state:string,unit?:string)=>({entity_id:'x',state,attributes:unit?{unit_of_measurement:unit}:{}}) as any;
@@ -40,6 +40,11 @@ describe('computer card',()=>{
       setSystemTime(new Date('2026-12-30T12:01:31Z'));set(OFF);expect(state()).toBe('Did not wake up');expect(buttons()[0].disabled).toBe(false);
       set(ON);expect(state()).toBe('On · in use');set(OFF);expect(state()).toBe('Asleep or off');
     }finally{setSystemTime();}
+  });
+  test('tells sleep from hibernation by how long it has been away',()=>{
+    const now=Date.parse('2026-12-31T12:00:00Z');const away=(minutes:number,c:any={...config,hibernate_after:120})=>awayText({states:{temp:{...OFF.temp,last_changed:new Date(now-minutes*60000).toISOString()},mem:{...OFF.mem,last_changed:new Date(now-minutes*60000).toISOString()}}} as any,c,now);
+    expect([0,119,120,900].map(m=>away(m))).toEqual(['Asleep or off','Asleep or off','Hibernating or off','Hibernating or off']);
+    expect(away(900,config)).toBe('Asleep or off');expect(awayText({states:{}} as any,{...config,hibernate_after:120},now)).toBe('Asleep or off');
   });
   test('without Home Assistant nothing can be pressed',()=>{const {set,state,buttons}=make();set(ON,false);expect(state()).toBe('Unavailable');expect(buttons().every(b=>b.disabled)).toBe(true);});
   test('a missing temperature is not taken for a cool one',()=>{const {root,seen}=make({...ON,temp:e('unknown')});expect(root.querySelector('.purifier-air')!.textContent).toBe('');expect(root.querySelector('.purifier-facts')!.textContent).toContain('—');expect(seen[0].temp).toBeUndefined();expect(seen[0].on).toBe(true);});

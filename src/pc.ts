@@ -6,7 +6,7 @@ import {button,connected,el,icon,setAttr,setText,type Entity,type Hass} from './
 /** `warn`: the value turns red from this number up. */
 export interface PcReading extends Reading {warn?:number;}
 /** A computer. It counts as on while its temperature or memory sensor has a value, so it can't tell asleep from off. */
-export interface PcConfig {name:string;room?:string;/** The graphics card's temperature. */temperature?:string;/** Percent used. */memory?:string;/** How long since anybody used it. */idle?:string;/** Percent; with the temperature it sets the fans' speed. */load?:string;readings?:PcReading[];/** Button entities. Sleep and restart need a second tap. */sleep?:string;lock?:string;restart?:string;/** Shown while it is off, such as a Wake on LAN button. */wake?:string;/** `false` keeps to still pictures. */motion?:boolean;}
+export interface PcConfig {name:string;room?:string;/** The graphics card's temperature. */temperature?:string;/** Percent used. */memory?:string;/** How long since anybody used it. */idle?:string;/** Percent; with the temperature it sets the fans' speed. */load?:string;readings?:PcReading[];/** Button entities. Sleep and restart need a second tap. */sleep?:string;lock?:string;restart?:string;/** Shown while it is off, such as a Wake on LAN button. */wake?:string;/** Minutes from falling asleep until the computer hibernates. */hibernate_after?:number;/** `false` keeps to still pictures. */motion?:boolean;}
 
 const known=(e?:Entity)=>!!e&&e.state!=='unknown'&&e.state!=='unavailable'&&e.state!=='';
 const num=(e?:Entity)=>known(e)&&Number.isFinite(Number(e!.state))?Number(e!.state):undefined;
@@ -22,6 +22,11 @@ export function useText(e?:Entity){
   const n=num(e);if(n===undefined)return 'On';
   const min=Math.floor(n*(SECONDS[String(e!.attributes.unit_of_measurement)]??1)/60);
   return min<5?'On · in use':`On · idle ${min<60?`${min} min`:`${Math.floor(min/60)}h`}`;
+}
+/** A computer that can't be reached can't say why, so this goes by how long it has been away. */
+export function awayText(hass:Hass,c:PcConfig,now=Date.now()){
+  const since=Math.min(...[c.temperature,c.memory].map(id=>new Date((id&&hass.states[id]?.last_changed)||'').getTime()).filter(Number.isFinite));
+  return c.hibernate_after&&now-since>=c.hibernate_after*60000&&Number.isFinite(since)?'Hibernating or off':'Asleep or off';
 }
 /** Network speeds run from hundredths to hundreds: about two figures that matter. */
 export function valueText(r:PcReading,e?:Entity,locale?:string){
@@ -65,7 +70,7 @@ export class PcSection implements ExtraSection {
     this.hass=hass;const c=this.c,lang=hass.locale?.language,on=pcOn(hass,c),online=connected(hass);const read=(id?:string)=>id?hass.states[id]:undefined;
     this.element.classList.toggle('on',on);
     const asked=c.wake?woken.get(c.wake):undefined;if(on&&c.wake)woken.delete(c.wake);const waking=!on&&asked!==undefined&&Date.now()-asked<WAKE_MS;
-    setText(this.state,!online?'Unavailable':on?useText(read(c.idle)):waking?'Waking up…':asked!==undefined?'Did not wake up':'Asleep or off');
+    setText(this.state,!online?'Unavailable':on?useText(read(c.idle)):waking?'Waking up…':asked!==undefined?'Did not wake up':awayText(hass,c));
     const t=on?celsius(read(c.temperature)):undefined;const h=t===undefined?undefined:heat(t);setText(this.temp,t===undefined?'—':`${t}°C`);setText(this.word,h?.word||'');this.word.style.setProperty('--air',h?.color||'var(--muted)');
     const m=num(read(c.memory));setText(this.memory,readingText(read(c.memory),0,lang));this.memoryBar.style.width=`${Math.max(0,Math.min(100,m??0))}%`;this.memoryBar.classList.toggle('low',m!==undefined&&m>=90);
     for(const f of this.facts)f.hidden=!on;this.grid.hidden=!on||!this.values.length;
