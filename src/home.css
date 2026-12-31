@@ -22,7 +22,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .backdrop { position: absolute; inset: 0; z-index: -1; background: #8d8a86; }
 .backdrop-view { position: sticky; top: 0; height: min(100dvh, 100%); overflow: hidden; }
 .backdrop-view > * { position: absolute; inset: 0; opacity: 0; }
-.home.bd-sky .bd-sky-layer, .home.bd-stone .bd-stone-layer, .home.bd-coffee .bd-coffee-layer, .home.bd-weather .bd-weather-layer, .home.no-weather .bd-stone-layer { opacity: 1; }
+.home.bd-sky .bd-sky-layer, .home.bd-stone .bd-stone-layer, .home.bd-coffee .bd-coffee-layer, .home.bd-weather .bd-weather-layer, .home.bd-weather .bd-weather-front, .home.no-weather .bd-stone-layer { opacity: 1; }
 .home.no-weather .bd-weather-layer { opacity: 0; }
 .bd-sky-layer {
   background:
@@ -41,62 +41,87 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dark .scrim { background: linear-gradient(180deg, rgba(14, 9, 6, .5) 0%, rgba(14, 9, 6, .28) 40%, rgba(14, 9, 6, .38) 100%); }
 
 /* Live weather (weather-backdrop.ts): a sky, then layers that only slide or fade, so the GPU moves them without repainting. */
-.bd-weather-layer { overflow: hidden; background: linear-gradient(175deg, var(--s1), var(--s2) 55%, var(--s3)); --s1: #cbd3db; --s2: #dcdedd; --s3: #c8c5c0; --cloud: rgba(255, 255, 255, .75); }
-.bd-weather-layer[data-sky=clear] { --s1: #a9d0ee; --s2: #dfe8e6; --s3: #f0dcc0; }
-.bd-weather-layer[data-sky=partly] { --s1: #b0cfe6; --s2: #dde5e6; --s3: #e6dccd; }
-.bd-weather-layer[data-sky=rain], .bd-weather-layer[data-sky=sleet] { --s1: #b1c0cd; --s2: #c8d1d7; --s3: #b7bcc0; --cloud: rgba(240, 245, 249, .6); }
-.bd-weather-layer[data-sky=pour], .bd-weather-layer[data-sky=storm] { --s1: #a3b1be; --s2: #bcc6cd; --s3: #a9b0b6; --cloud: rgba(232, 238, 243, .55); }
-.bd-weather-layer[data-sky=snow] { --s1: #a9bed0; --s2: #c3d1dc; --s3: #b9c4cd; }
-.bd-weather-layer[data-time=night] { --s1: #b4bbd6; --s2: #cfd0de; --s3: #cdc6cb; }
-.dark .bd-weather-layer { --s1: #1f262d; --s2: #1d1f21; --s3: #14110f; --cloud: rgba(150, 165, 182, .17); }
-.dark .bd-weather-layer[data-sky=clear], .dark .bd-weather-layer[data-sky=partly] { --s1: #1c3044; --s2: #232a30; --s3: #2a1f17; }
-.dark .bd-weather-layer[data-sky=rain], .dark .bd-weather-layer[data-sky=sleet] { --s1: #1a2530; --s2: #18202a; --s3: #101317; }
-.dark .bd-weather-layer[data-sky=pour], .dark .bd-weather-layer[data-sky=storm] { --s1: #161d28; --s2: #131a23; --s3: #0c0f13; }
-.dark .bd-weather-layer[data-sky=snow] { --s1: #222d39; --s2: #1f2731; --s3: #15181d; }
-.dark .bd-weather-layer[data-time=night][data-sky=clear], .dark .bd-weather-layer[data-time=night][data-sky=partly] { --s1: #0d1428; --s2: #141726; --s3: #1d1517; }
-.wx { position: absolute; inset: 0; pointer-events: none; }
-.wx-sun { inset: auto; width: 900px; height: 900px; right: 4%; top: -520px; background: radial-gradient(closest-side, rgba(255, 246, 214, .95) 0%, rgba(255, 221, 150, .62) 26%, rgba(255, 214, 150, .2) 60%, transparent); }
-.dark .wx-sun { opacity: .42; }
-.wx-moon { inset: auto; width: 640px; height: 640px; right: 12%; top: -360px; background: radial-gradient(closest-side, rgba(214, 224, 255, .3), rgba(180, 196, 245, .1) 50%, transparent); }
-.wx-clouds { inset: -10% -30%; background: radial-gradient(26% 20% at 22% 12%, var(--cloud), transparent), radial-gradient(30% 16% at 58% 20%, var(--cloud), transparent), radial-gradient(22% 18% at 84% 8%, var(--cloud), transparent), radial-gradient(34% 18% at 40% 66%, var(--cloud), transparent), radial-gradient(28% 16% at 78% 82%, var(--cloud), transparent); }
-.wx-low { transform: scaleX(-1); opacity: .7; }
-.wx-mist { background: linear-gradient(180deg, transparent, var(--cloud) 45%, transparent 70%, var(--cloud)); }
-.wx-flash { opacity: 0; background: radial-gradient(70% 60% at 68% 0%, rgba(235, 240, 255, .8), transparent); }
-.wx-rain { inset: -60px -90px; bottom: -640px; rotate: 7deg; }
+.bd-weather-layer { background: linear-gradient(175deg, var(--s1), var(--s2) 55%, var(--s3)); --s1: #a9bccb; --s2: #c3ced6; --s3: #b4bcc2; }
+.bd-weather-layer[data-sky=clear] { --s1: #6db7ee; --s2: #b5dbf0; --s3: #f6d9a8; }
+.bd-weather-layer[data-sky=partly] { --s1: #7dbdea; --s2: #b9d9ea; --s3: #dcdcd2; }
+.bd-weather-layer[data-sky=fog] { --s1: #b3bcc2; --s2: #c9ced1; --s3: #b2b8bb; }
+.bd-weather-layer[data-sky=rain], .bd-weather-layer[data-sky=sleet] { --s1: #8fa9be; --s2: #aabfce; --s3: #94a6b4; }
+.bd-weather-layer[data-sky=pour], .bd-weather-layer[data-sky=storm] { --s1: #8297aa; --s2: #9badbc; --s3: #8697a5; }
+.bd-weather-layer[data-sky=snow] { --s1: #86a9c6; --s2: #a3bfd4; --s3: #8faec6; }
+.bd-weather-layer[data-time=night]:is([data-sky=clear], [data-sky=partly]) { --s1: #97a3d6; --s2: #b9bfe0; --s3: #c3b6cc; }
+.dark .bd-weather-layer { --s1: #2a3541; --s2: #20282f; --s3: #171a1d; }
+.dark .bd-weather-layer:is([data-sky=clear], [data-sky=partly]) { --s1: #1f4c74; --s2: #28455a; --s3: #4a3424; }
+.dark .bd-weather-layer:is([data-sky=rain], [data-sky=sleet]) { --s1: #1c3348; --s2: #182838; --s3: #0f1922; }
+.dark .bd-weather-layer:is([data-sky=pour], [data-sky=storm]) { --s1: #16263a; --s2: #121d2c; --s3: #0a1018; }
+.dark .bd-weather-layer[data-sky=snow] { --s1: #2a4560; --s2: #213549; --s3: #17232f; }
+.dark .bd-weather-layer[data-time=night]:is([data-sky=clear], [data-sky=partly]) { --s1: #0c1a45; --s2: #18204a; --s3: #2e1d3c; }
+/* The date and summary sit straight on the sky. */
+.light.bd-weather .page-header { --muted: #252c36; }
+.bd-weather-front { overflow: hidden; pointer-events: none; }
+.wx { position: absolute; inset: 0; background-image: var(--picture); }
+.wx-sun, .wx-moon { inset: auto; left: 60%; top: 82px; width: 0; height: 0; }
+.wx-sun::before, .wx-moon::before, .wx-sun::after, .wx-moon::after { content: ''; position: absolute; border-radius: 50%; translate: -50% -50%; }
+.wx-sun::before { width: 1000px; height: 1000px; background: radial-gradient(closest-side, rgba(255, 240, 190, .95), rgba(255, 224, 150, .6) 22%, rgba(255, 214, 140, .22) 55%, transparent); }
+.wx-sun::after { width: 128px; height: 128px; background: radial-gradient(circle at 40% 35%, #fff6cf, #ffd45c 55%, #ffb52e); }
+.dark .wx-sun::before { opacity: .45; }
+.wx-moon { background: none; }
+.wx-moon::before { width: 760px; height: 760px; background: radial-gradient(closest-side, rgba(214, 224, 255, .42), rgba(180, 196, 245, .14) 45%, transparent); }
+.wx-moon::after { width: 116px; height: 116px; border-radius: 0; background: var(--picture) center / contain no-repeat; }
+.light .wx-moon::after { filter: brightness(1.1); }
+.wx-clouds { inset: 0 -14%; background-image: var(--picture), var(--picture), var(--picture), var(--picture), var(--picture); background-repeat: no-repeat; background-size: 430px, 330px, 520px, 380px, 460px; background-position: 6% -46px, 49% 26px, 97% -84px, 20% 72%, 84% 88%; }
+.wx-low { background-position: 28% -70px, 76% -30px, 2% 96px, 58% 62%, 40% 104%; transform: scaleX(-1); opacity: .6; }
+/* Under rain and snow the clouds close into a ceiling. */
+.bd-weather-front:is([data-sky=rain], [data-sky=pour], [data-sky=storm], [data-sky=snow], [data-sky=sleet]) .wx-clouds { background-size: 480px, 430px, 540px, 460px, 500px; background-position: 0 -104px, 28% -84px, 55% -112px, 80% -86px, 104% -108px; }
+.wx-mist { inset: 0 -40%; background-image: radial-gradient(38% 9% at 30% 8%, var(--fog), transparent), radial-gradient(44% 8% at 66% 24%, var(--fog), transparent), radial-gradient(40% 9% at 26% 46%, var(--fog), transparent), radial-gradient(46% 10% at 70% 68%, var(--fog), transparent), radial-gradient(42% 10% at 34% 92%, var(--fog), transparent); --fog: rgba(255, 255, 255, .95); }
+.dark .wx-mist { --fog: rgba(176, 192, 206, .42); }
+.wx-flash { opacity: 0; background: radial-gradient(80% 70% at 62% 0%, rgba(240, 244, 255, .9), transparent); }
+.wx-bolt { inset: auto; left: 57%; top: 34px; width: 104px; height: 180px; background-size: contain; background-repeat: no-repeat; opacity: .9; }
+.wx-gusts { inset: 0 0 0 -900px; opacity: .8; }
+.dark .wx-gusts { opacity: .4; }
+.wx-rain { inset: -60px -90px -640px; rotate: 9deg; opacity: .8; }
+.wx-rain.wx-far { opacity: .5; }
 .wx-snow { bottom: -640px; }
-.light .wx-rain { opacity: .7; }
-.light .wx-rain.wx-far { opacity: .45; }
-.dark .wx-rain { opacity: .5; }
-.dark .wx-rain.wx-far { opacity: .3; }
-.dark .wx-snow { opacity: .75; }
-.dark .wx-snow.wx-far { opacity: .5; }
-.light .wx-stars { opacity: .5; }
+.dark .wx-rain { opacity: .6; }
+.dark .wx-rain.wx-far { opacity: .38; }
+.dark .wx-snow { opacity: .9; }
+.dark .wx-snow.wx-far { opacity: .7; }
+@media (max-width: 700px) {
+  .wx-sun, .wx-moon { left: 70%; top: 58px; }
+  .wx-sun::after { width: 84px; height: 84px; }
+  .wx-moon::after { width: 76px; height: 76px; }
+  .wx-bolt { left: 62%; width: 72px; height: 125px; }
+  .wx-clouds { inset: 0 -20%; background-size: 210px, 150px, 230px, 260px, 280px; background-position: 4% -26px, 52% 2px, 104% 62px, 0 70%, 100% 92%; }
+  .wx-low { background-position: 30% -34px, 90% -10px, 8% 84px, 70% 60%, 30% 100%; }
+}
 /* Still pictures for Reduce motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .wx-rain { animation: wx-fall 1.5s linear infinite; }
-  .wx-rain.wx-far { animation-duration: 2.3s; }
-  .wx-rain.wx-heavy { animation-duration: 1.05s; }
-  .wx-snow { animation: wx-fall 26s linear infinite; }
-  .wx-snow.wx-far { animation-duration: 44s; }
-  .wx-clouds { animation: wx-drift 90s ease-in-out infinite alternate; }
-  .wx-low { animation: wx-drift-back 130s ease-in-out infinite alternate; }
-  [data-windy] .wx-clouds { animation-duration: 30s; }
-  .wx-twinkle { animation: wx-twinkle 5s ease-in-out infinite alternate; }
-  .wx-sun { animation: wx-breathe 14s ease-in-out infinite alternate; }
-  .wx-flash { animation: wx-flash 17s linear infinite; }
+  .wx-rain { animation: wx-fall 1.25s linear infinite; }
+  .wx-rain.wx-far { animation-duration: 2s; }
+  .wx-rain.wx-heavy { animation-duration: .85s; }
+  .wx-snow { animation: wx-fall 20s linear infinite; }
+  .wx-snow.wx-far { animation-duration: 34s; }
+  .wx-clouds { animation: wx-drift 80s ease-in-out infinite alternate; }
+  .wx-low { animation: wx-drift-back 110s ease-in-out infinite alternate; }
+  .wx-mist { animation: wx-drift 45s ease-in-out infinite alternate; }
+  .wx-mist.wx-low { animation: wx-drift-back 60s ease-in-out infinite alternate; }
+  [data-windy] .wx-clouds { animation-duration: 26s; }
+  .wx-gusts { animation: wx-blow 5s linear infinite; }
+  .wx-twinkle { animation: wx-twinkle 3.5s ease-in-out infinite alternate; }
+  .wx-sun::before { animation: wx-breathe 9s ease-in-out infinite alternate; }
+  .wx-flash, .wx-bolt { animation: wx-flash 13s linear infinite; }
 }
 @keyframes wx-fall { from { transform: translateY(-640px); } to { transform: none; } }
-@keyframes wx-drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
-@keyframes wx-drift-back { from { transform: scaleX(-1) translateX(-8%); } to { transform: scaleX(-1) translateX(8%); } }
-@keyframes wx-twinkle { from { opacity: 1; } to { opacity: .2; } }
-@keyframes wx-breathe { from { transform: scale(1); } to { transform: scale(1.09); } }
-@keyframes wx-flash { 0%, 93% { opacity: 0; } 94.5% { opacity: .5; } 96% { opacity: .15; } 97% { opacity: .35; } 100% { opacity: 0; } }
+@keyframes wx-blow { from { transform: none; } to { transform: translateX(900px); } }
+@keyframes wx-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+@keyframes wx-drift-back { from { transform: scaleX(-1) translateX(-7%); } to { transform: scaleX(-1) translateX(7%); } }
+@keyframes wx-twinkle { from { opacity: 1; } to { opacity: .15; } }
+@keyframes wx-breathe { from { transform: scale(1); } to { transform: scale(1.12); } }
+/* One strike with a softer afterglow every 13 seconds, far below the rate that can trouble people sensitive to flashes. */
+@keyframes wx-flash { 0%, 90% { opacity: 0; } 91.5% { opacity: .85; } 94% { opacity: .3; } 95.5% { opacity: .55; } 100% { opacity: 0; } }
 
 /* Album art glow (album-glow.ts): colors of the cover over the backdrop while music plays. */
 .backdrop-view > .bd-glow-layer { pointer-events: none; }
 .backdrop-view > .bd-glow-layer.on { opacity: 1; }
-/* Rain, snow, stars, lightning and fireworks stay in front of the colors; sun, moon, clouds and mist lie under them. */
-.wx-rain, .wx-snow, .wx-stars, .wx-flash, .backdrop-view > .bd-fireworks { z-index: 1; }
 .album-glow {
   position: absolute; inset: -12%; opacity: 0;
   background:
