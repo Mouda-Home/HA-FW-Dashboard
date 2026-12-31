@@ -261,6 +261,12 @@ lights_grouping: room           # overview Lights card: a heading and an all on 
 media:
   - { entity: media_player.sonos_one, name: Sonos One, room: living_room }
   - { entity: media_player.tv, name: TV, room: living_room }
+  - entity: media_player.pixel_tablet            # a phone or tablet: also show music its own apps play
+    name: Pixel Tablet
+    room: living_room
+    spotify: { entity: media_player.spotify_me } # Spotify integration; add source: if the device has another name in Spotify
+    session: sensor.pixel_tablet_media_session   # Android app sensor "Media session": YouTube Music, and Spotify without the integration
+    notify: notify.mobile_app_pixel_tablet       # sends play, pause and skip to those apps
 # car: { device: YOUR_HOME_ASSISTANT_DEVICE_ID }  # choose the initial car when you have several
 tesla: { prefix: my_model_3, name: Model 3 }     # entity prefix, e.g. sensor.my_model_3_battery_level
 vacuum: vacuum.my_robot

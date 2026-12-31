@@ -12,7 +12,7 @@ import type {Climate} from './climate';
  */
 export interface Room {id:string;name:string;icon:string;}
 export interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
-export interface Media {entity:string;name:string;room:string;}
+export interface Media {entity:string;name:string;room:string;/** Spotify's player, for when it plays on this speaker; `source` is the speaker's name in Spotify, if not `name`. */spotify?:{entity:string;source?:string};/** The Android app's Media session sensor on this device. */session?:string;/** The app's notify action, to send play, pause and skip. */notify?:string;}
 type Card='tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
 /** Select exactly one Home Assistant car device; an unmatched selection never falls back to another car. */
 export interface CarSelection {device:string;charger?:string;chargers?:Record<string,string>;}
