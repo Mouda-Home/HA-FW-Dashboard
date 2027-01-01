@@ -94,25 +94,27 @@ select {
 .portrait .snapshot { object-fit: contain; }
 @container (max-width: 560px) { .portrait .view { aspect-ratio: 3 / 4; height: auto; } }
 
-/* A doorbell and its package camera: the doorbell stays the main picture. On a phone both fill the width, one above the other. */
+/* A doorbell and its package camera. On a phone or an upright tablet both fill the width, one above the other. */
 .two-views .views { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .two-views .package { aspect-ratio: 4 / 3; height: auto; }
+.two-views.portrait .view:not(.package) { aspect-ratio: 3 / 4; height: auto; }
 .package .snapshot { object-fit: contain; }
 .view-label {
   position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; pointer-events: none;
   font-size: 11.5px; font-weight: 650; color: #fff; background: rgba(11, 13, 16, .62);
 }
-/* Beside it, at its foot, as on an upright tablet. */
-@container (min-width: 561px) {
-  .two-views .views { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: end; }
-  .two-views .package { border-radius: 16px; }
-  .two-views.portrait .view:not(.package) { aspect-ratio: 3 / 4; height: auto; }
-}
-/* A tall picture leaves room at its sides here: the small one sits in that space, without covering it. */
-@container (min-width: 800px) {
-  .two-views.portrait .views { position: relative; display: block; }
-  .two-views.portrait .view:not(.package) { aspect-ratio: auto; height: min(72vh, 620px); }
-  .two-views.portrait .package { position: absolute; right: 16px; bottom: 16px; width: min(300px, calc((100cqw - 509px) / 2 - 28px)); }
+/* On a wide screen the doorbell stays the main picture, with the small one beside its foot. */
+@media (orientation: landscape) {
+  @container (min-width: 561px) {
+    .two-views .views { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: end; }
+    .two-views .package { border-radius: 16px; }
+  }
+  /* A tall picture leaves room at its sides here: the small one sits in that space, without covering it. */
+  @container (min-width: 800px) {
+    .two-views.portrait .views { position: relative; display: block; }
+    .two-views.portrait .view:not(.package) { aspect-ratio: auto; height: min(72vh, 620px); }
+    .two-views.portrait .package { position: absolute; right: 16px; bottom: 16px; width: min(300px, calc((100cqw - 509px) / 2 - 28px)); }
+  }
 }
 
 /* A tapped picture, as large as the screen allows. Its box has the picture's own shape. */
