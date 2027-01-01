@@ -333,17 +333,11 @@ select {
   position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; pointer-events: none;
   font-size: 11.5px; font-weight: 650; color: #fff; background: rgba(11, 13, 16, .62);
 }
-/* On a wide screen the doorbell stays the main picture, with the small one beside its foot. */
+/* On a wide screen they sit side by side at one height (3:4 beside 4:3). */
 @media (orientation: landscape) {
   @container (min-width: 561px) {
-    .two-views .views { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: end; }
-    .two-views .package { border-radius: 16px; }
-  }
-  /* A tall picture leaves room at its sides here: the small one sits in that space, without covering it. */
-  @container (min-width: 800px) {
-    .two-views.portrait .views { position: relative; display: block; }
-    .two-views.portrait .view:not(.package) { aspect-ratio: auto; height: min(72vh, 620px); }
-    .two-views.portrait .package { position: absolute; right: 16px; bottom: 16px; width: min(300px, calc((100cqw - 509px) / 2 - 28px)); }
+    .two-views .views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .two-views.portrait .views { grid-template-columns: minmax(0, 9fr) minmax(0, 16fr); }
   }
 }
 
