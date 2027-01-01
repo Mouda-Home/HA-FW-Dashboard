@@ -28,6 +28,8 @@ export interface CameraConfig {
   portrait?: boolean;
   /** Home room/HA area ID; `none` keeps this camera on the overview only. */
   room?: string;
+  /** A doorbell's second camera, which looks down at the doorstep: its picture joins this one on the same card. */
+  package?: { entity: string; name?: string };
   /** Binary sensors (motion, person, pet …) for the "Happening now" capsule and the status line. */
   events?: string[];
 }
@@ -37,6 +39,10 @@ const DETECT: [Detect, string][] = [['people', 'People'], ['pets', 'Pets'], ['bo
 const MOVES: [string, string, string][] = [['up', 'Tilt up', 'mdi:chevron-up'], ['left', 'Pan left', 'mdi:chevron-left'], ['right', 'Pan right', 'mdi:chevron-right'], ['down', 'Tilt down', 'mdi:chevron-down']];
 /** Without a live stream element, a snapshot is refreshed this often while visible. */
 const SNAPSHOT_MS = 10000;
+/** A second camera without a stream is refreshed this often: a few frames a second is all it makes. */
+const PACKAGE_MS = 2000;
+/** Home Assistant's CameraEntityFeature.STREAM. */
+const STREAM = 2;
 
 /** What the detection selects say, as one choice. */
 export function detectState(person?: string, pet?: string): Detect {
@@ -76,6 +82,62 @@ export function cameraEvents(hass: Hass, config?: CameraConfig) {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
+/** One picture: HA's own stream element when there is one (WebRTC / HLS), else a refreshed snapshot. */
+class Feed {
+  readonly screen = el('div', 'screen');
+  private stream?: HTMLElement & Record<string, any>;
+  private snapshot?: HTMLImageElement;
+  private timer?: ReturnType<typeof setInterval>;
+  private cam?: Entity;
+
+  show(hass: Hass, cam: Entity, options: { name: string; contain?: boolean; snapshots?: number }) {
+    this.cam = cam;
+    if (customElements.get('ha-camera-stream') && !options.snapshots) {
+      this.dropSnapshot();
+      if (!this.stream) {
+        this.stream = document.createElement('ha-camera-stream') as HTMLElement & Record<string, any>;
+        this.stream.className = 'stream';
+        this.stream.muted = true;
+        this.stream.controls = false;
+        this.stream.allowExoPlayer = false;
+        if (options.contain) this.stream.fitMode = 'contain';
+        this.screen.replaceChildren(this.stream);
+      }
+      if (this.stream.hass !== hass) this.stream.hass = hass;
+      if (this.stream.stateObj !== cam) this.stream.stateObj = cam;
+      return;
+    }
+    if (!this.snapshot) {
+      this.stream = undefined;
+      this.snapshot = el('img', 'snapshot');
+      this.snapshot.alt = options.name;
+      this.screen.replaceChildren(this.snapshot);
+      this.timer = setInterval(() => this.refresh(true), options.snapshots ?? SNAPSHOT_MS);
+    }
+    this.refresh(false);
+  }
+  drop() {
+    this.dropSnapshot();
+    this.stream?.remove();
+    this.stream = undefined;
+  }
+  private refresh(force: boolean) {
+    const { cam, snapshot } = this;
+    if (!snapshot || !cam) return;
+    const base = `/api/camera_proxy/${cam.entity_id}?token=${encodeURIComponent(cam.attributes.access_token ?? '')}`;
+    // A new address would cancel a picture that is still on its way, so a slow camera would never show one.
+    if (force ? snapshot.complete === false : snapshot.dataset.base === base) return;
+    snapshot.dataset.base = base;
+    snapshot.src = `${base}&t=${Date.now()}`;
+  }
+  private dropSnapshot() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    this.snapshot?.remove();
+    this.snapshot = undefined;
+  }
+}
+
 export class FlatwhiteCameraCard extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private config: ResolvedCameraConfig = { entity: '' };
@@ -98,9 +160,8 @@ export class FlatwhiteCameraCard extends HTMLElement {
   private nodes: Record<string, HTMLElement> = {};
   private detectButtons: { value: Detect; button: HTMLButtonElement }[] = [];
   private moveButtons: HTMLButtonElement[] = [];
-  private stream?: HTMLElement & Record<string, any>;
-  private snapshot?: HTMLImageElement;
-  private snapTimer?: ReturnType<typeof setInterval>;
+  private main = new Feed();
+  private second = new Feed();
   private visible = false;
   private io?: IntersectionObserver;
   private busy = '';
@@ -110,6 +171,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
 
   setConfig(config: CameraConfig) {
     if (!config.cameras?.length && !config.prefix && !config.entity?.startsWith('camera.')) throw new Error('Set a camera entity or Tapo prefix.');
+    if (config.package && !config.package.entity?.startsWith?.('camera.')) throw new Error('package.entity must be a camera entity');
     this.input = { ...config };
     this.config = normalizeCamera(this.data, config);
     this.childrenCards = []; this.tabs = []; this.selected = 0;
@@ -180,15 +242,15 @@ export class FlatwhiteCameraCard extends HTMLElement {
     });
     head.append(titles, this.nodes.privacy);
 
-    const view = el('div', 'view');
-    view.addEventListener('click', (ev) => { if (ev.target === view || (ev.target as HTMLElement).classList.contains('snapshot')) moreInfo(this, this.config.entity); });
-    this.nodes.view = view;
-    this.nodes.screen = el('div', 'screen');
-    const veil = el('div', 'veil');
-    veil.append(icon('mdi:eye-off-outline'), el('span', 'veil-text'));
-    this.nodes.veil = veil;
-    this.nodes.veilText = veil.querySelector('.veil-text') as HTMLElement;
-    view.append(this.nodes.screen, veil);
+    const view = this.buildView('view', this.main, () => this.config.entity);
+    const views = el('div', 'views');
+    views.append(view);
+    if (this.config.package) {
+      const second = this.buildView('package', this.second, () => this.config.package!.entity);
+      this.nodes.packageLabel = el('span', 'view-label');
+      second.append(this.nodes.packageLabel);
+      views.append(second);
+    }
 
     const controls = el('div', 'controls');
     const pad = el('div', 'pad');
@@ -247,10 +309,36 @@ export class FlatwhiteCameraCard extends HTMLElement {
     this.nodes.error.setAttribute('role', 'alert');
     this.nodes.error.hidden = true;
 
-    card.append(head, view, controls, this.nodes.error);
+    card.append(head, views, controls, this.nodes.error);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
   }
+
+  private buildView(key: string, feed: Feed, entity: () => string) {
+    const view = el('div', key === 'view' ? 'view' : `view ${key}`);
+    view.addEventListener('click', (ev) => { if (ev.target === view || (ev.target as HTMLElement).classList.contains('snapshot')) moreInfo(this, entity()); });
+    const veil = el('div', 'veil');
+    const text = el('span', 'veil-text');
+    veil.append(icon('mdi:eye-off-outline'), text);
+    this.nodes[`${key}Veil`] = veil;
+    this.nodes[`${key}Text`] = text;
+    view.append(feed.screen, veil);
+    return view;
+  }
+
+  /** Shows a camera's picture, or says why there is none. Only streams while someone can see it. */
+  private showFeed(key: string, feed: Feed, cam: Entity | undefined, privacy: boolean, options: Parameters<Feed['show']>[2]) {
+    const online = connected(this.data) && !!cam && cam.state !== 'unavailable';
+    const play = online && !privacy && this.enabled && this.isConnected && this.visible && document.visibilityState !== 'hidden';
+    if (play) feed.show(this.data!, cam!, options);
+    else feed.drop();
+    const veil = this.nodes[`${key}Veil`], text = this.nodes[`${key}Text`];
+    veil.hidden = play || (online && !privacy && !this.visible);
+    setText(text, !cam ? 'Camera not found' : !online ? 'The camera is offline' : privacy ? 'Privacy mode is on' : '');
+    const glyph = privacy ? 'mdi:eye-off-outline' : 'mdi:cctv-off';
+    setChildren(veil, glyph, () => [icon(glyph), text]);
+  }
+  private dropStream() { this.main.drop(); this.second.drop(); }
 
   private buildGroup() {
     const style = el('style'); style.textContent = css + glass;
@@ -344,53 +432,6 @@ export class FlatwhiteCameraCard extends HTMLElement {
     this.nodes.error.hidden = !message;
   }
 
-  /** The live view: HA's own stream element when there is one (WebRTC / HLS), else a refreshed snapshot. */
-  private showStream(cam: Entity) {
-    const Stream = customElements.get('ha-camera-stream');
-    if (Stream) {
-      this.dropSnapshot();
-      if (!this.stream) {
-        this.stream = document.createElement('ha-camera-stream') as HTMLElement & Record<string, any>;
-        this.stream.className = 'stream';
-        this.stream.muted = true;
-        this.stream.controls = false;
-        this.stream.allowExoPlayer = false;
-        if (this.config.portrait) this.stream.fitMode = 'contain';
-        this.nodes.screen.replaceChildren(this.stream);
-      }
-      if (this.stream.hass !== this.data) this.stream.hass = this.data;
-      if (this.stream.stateObj !== cam) this.stream.stateObj = cam;
-      return;
-    }
-    if (!this.snapshot) {
-      this.snapshot = el('img', 'snapshot');
-      this.snapshot.alt = this.config.name || 'Camera';
-      this.nodes.screen.replaceChildren(this.snapshot);
-      this.snapTimer = setInterval(() => this.refreshSnapshot(true), SNAPSHOT_MS);
-    }
-    this.refreshSnapshot(false);
-  }
-  private refreshSnapshot(force: boolean) {
-    const cam = this.data?.states[this.config.entity];
-    if (!this.snapshot || !cam) return;
-    const token = cam.attributes.access_token;
-    const base = `/api/camera_proxy/${cam.entity_id}?token=${encodeURIComponent(token ?? '')}`;
-    if (!force && this.snapshot.dataset.base === base) return;
-    this.snapshot.dataset.base = base;
-    this.snapshot.src = `${base}&t=${Date.now()}`;
-  }
-  private dropSnapshot() {
-    if (this.snapTimer) clearInterval(this.snapTimer);
-    this.snapTimer = undefined;
-    this.snapshot?.remove();
-    this.snapshot = undefined;
-  }
-  private dropStream() {
-    this.dropSnapshot();
-    this.stream?.remove();
-    this.stream = undefined;
-  }
-
   private update() {
     if (!this.nodes.card || !this.data) return;
     if (this.childrenCards.length) {
@@ -418,14 +459,14 @@ export class FlatwhiteCameraCard extends HTMLElement {
     // An offline camera can't change its privacy mode.
     (n.privacy as HTMLButtonElement).disabled = !connected(this.data) || !cam || cam.state === 'unavailable' || (!!this.busy && this.busy !== 'privacy');
 
-    // Only stream while someone can see it.
-    const play = online && !privacy && this.enabled && this.isConnected && this.visible && document.visibilityState !== 'hidden';
-    if (play && cam) this.showStream(cam);
-    else this.dropStream();
-    n.veil.hidden = play || (online && !privacy && !this.visible);
-    setText(n.veilText, !cam ? 'Camera not found' : !online ? 'The camera is offline' : privacy ? 'Privacy mode is on' : '');
-    const veilGlyph = privacy ? 'mdi:eye-off-outline' : 'mdi:cctv-off';
-    setChildren(n.veil, veilGlyph, () => [icon(veilGlyph), n.veilText]);
+    const extra = this.config.package;
+    this.showFeed('view', this.main, cam, privacy, { name: this.config.name || 'Camera', contain: this.config.portrait });
+    if (extra) {
+      const second = this.data.states[extra.entity], name = extra.name || 'Packages';
+      const streams = !!(Number(second?.attributes.supported_features) & STREAM);
+      this.showFeed('package', this.second, second, privacy, { name, contain: true, snapshots: streams ? undefined : PACKAGE_MS });
+      setText(n.packageLabel, name);
+    }
 
     // Pan / tilt: only the directions the camera has; none while private (the camera ignores them).
     let moves = 0;
@@ -460,5 +501,6 @@ export class FlatwhiteCameraCard extends HTMLElement {
     n.controls.hidden = n.pad.hidden && n.presetField.hidden && n.detect.hidden;
     n.card.classList.toggle('view-only', n.controls.hidden);
     n.card.classList.toggle('portrait', !!this.config.portrait);
+    n.card.classList.toggle('two-views', !!extra);
   }
 }

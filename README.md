@@ -10,7 +10,7 @@
 >
 > Tap a number to see its last 24 hours: the purifier's readings, the computer's, the car's, the speed test's and the room temperature on a climate tile. The line is a smoothed average and the faint band reaches the lowest and highest readings. It reads Home Assistant's own history, so an entity left out of the recorder has nothing to show.
 >
-> `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture.
+> `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture. For a doorbell with a second camera that looks down at the doorstep, `package: { entity: camera.front_door_package_camera, name: Packages }` puts both pictures on one card. In UniFi Protect that entity is disabled until you turn it on.
 
 <p align="center">
   <img src="docs/banner.webp" alt="Flatwhite: a calm, Liquid Glass dashboard for Home Assistant" width="100%" />
