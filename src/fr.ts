@@ -3,7 +3,7 @@ export const extraFrench: Record<string, string> = {
   'Turning off…': 'Extinction…', 'Going to sleep…': 'Mise en veille…', 'Tap again to put it to sleep': 'Touchez à nouveau pour le mettre en veille', 'Still on. Try again?': 'Toujours allumé. Réessayer ?', 'Still awake. Try again?': 'Toujours actif. Réessayer ?',
   'Last 24 hours': 'Dernières 24 heures', 'Loading…': 'Chargement…', 'No readings in the last 24 hours': 'Aucune mesure ces dernières 24 heures', "Couldn't load the last 24 hours. Close this and try again.": 'Impossible de charger les dernières 24 heures. Fermez puis réessayez.',
   'Lowest': 'Minimum', 'Average': 'Moyenne', 'Highest': 'Maximum', 'over the day': 'sur la journée', 'to': 'à', 'More details': 'Plus de détails', 'Room temperature': 'Température de la pièce', 'Speed test': 'Test de débit',
-  'Doorbell': 'Sonnette', 'Camera not found': 'Caméra introuvable', 'Packages': 'Colis', 'The camera is offline': 'La caméra est hors ligne', 'Someone is at the door': 'Quelqu’un est à la porte',
+  'Doorbell': 'Sonnette', 'Camera not found': 'Caméra introuvable', 'Packages': 'Colis', 'Open a larger view': 'Agrandir l’image', 'The camera is offline': 'La caméra est hors ligne', 'Someone is at the door': 'Quelqu’un est à la porte',
   'New Year fireworks': 'Feux du Nouvel An', 'Play now': 'Lancer maintenant', 'New Year in': 'Nouvel An dans', 'Happy New Year': 'Bonne année',
   'Powered off': 'Hors tension', 'Returning': 'Retour à la base', 'Stopped': 'Arrêté',
   'Now': 'Maintenant', 'Current album artwork': 'Pochette de l’album en cours',

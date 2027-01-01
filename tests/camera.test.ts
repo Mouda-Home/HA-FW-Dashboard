@@ -411,4 +411,30 @@ describe('Package camera', () => {
     expect(mount(undefined, { package: undefined }).step).toBeNull();
     expect(() => mount(undefined, { package: { entity: 'sensor.x' } })).toThrow('package.entity');
   });
+  test('a tap opens that camera large, one video at a time; closing brings the card back', () => {
+    const { card, door, step } = mount(ent('camera.step', 'idle', { supported_features: 2 }));
+    const dialog = () => card.shadowRoot.querySelector('dialog');
+    step.click();
+    expect(dialog().open).toBe(true);
+    expect(dialog().dataset.shape).toBe('landscape');
+    expect(dialog().querySelector('ha-camera-stream').stateObj.entity_id).toBe('camera.step');
+    expect(dialog().querySelector('ha-camera-stream').controls).toBe(true);
+    expect(dialog().querySelector('.view-label').textContent).toBe('Packages');
+    expect(step.querySelector('ha-camera-stream')).toBeNull();
+    expect(door.querySelector('ha-camera-stream')).not.toBeNull();
+    dialog().querySelector('.large-close').click();
+    expect(dialog().open).toBe(false);
+    expect(dialog().querySelector('ha-camera-stream')).toBeNull();
+    expect(step.querySelector('ha-camera-stream')).not.toBeNull();
+    door.click();
+    expect(dialog().dataset.shape).toBe('portrait');
+    expect(dialog().querySelector('ha-camera-stream').stateObj.entity_id).toBe('camera.door');
+    card.hass = { ...card.hass, states: { ...card.hass.states, 'camera.door': ent('camera.door', 'unavailable') } };
+    expect(dialog().querySelector('.veil-text').textContent).toBe('The camera is offline');
+    card.remove(); expect(dialog().open).toBe(false);
+  });
+  test('without a picture there is nothing to enlarge', () => {
+    const { card, step } = mount(ent('camera.step', 'unavailable'));
+    step.click(); expect(card.shadowRoot.querySelector('dialog')).toBeNull();
+  });
 });

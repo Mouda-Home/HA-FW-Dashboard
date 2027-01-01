@@ -1,5 +1,6 @@
-import { el, icon, connected, emitError, setChildren, setText, moreInfo, type Hass, type Entity } from './types';
+import { el, icon, connected, emitError, setChildren, setText, type Hass, type Entity } from './types';
 import { normalizeCamera, type ResolvedCameraConfig } from './camera-discovery';
+import { bindTranslation } from './i18n';
 import css from './camera.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
 
@@ -82,6 +83,7 @@ export function cameraEvents(hass: Hass, config?: CameraConfig) {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
+interface FeedOptions { name: string; contain?: boolean; controls?: boolean; /** Refreshed pictures this often instead of a stream. */ snapshots?: number }
 /** One picture: HA's own stream element when there is one (WebRTC / HLS), else a refreshed snapshot. */
 class Feed {
   readonly screen = el('div', 'screen');
@@ -89,8 +91,9 @@ class Feed {
   private snapshot?: HTMLImageElement;
   private timer?: ReturnType<typeof setInterval>;
   private cam?: Entity;
+  get active() { return !!this.stream || !!this.snapshot; }
 
-  show(hass: Hass, cam: Entity, options: { name: string; contain?: boolean; snapshots?: number }) {
+  show(hass: Hass, cam: Entity, options: FeedOptions) {
     this.cam = cam;
     if (customElements.get('ha-camera-stream') && !options.snapshots) {
       this.dropSnapshot();
@@ -98,7 +101,7 @@ class Feed {
         this.stream = document.createElement('ha-camera-stream') as HTMLElement & Record<string, any>;
         this.stream.className = 'stream';
         this.stream.muted = true;
-        this.stream.controls = false;
+        this.stream.controls = !!options.controls;
         this.stream.allowExoPlayer = false;
         if (options.contain) this.stream.fitMode = 'contain';
         this.screen.replaceChildren(this.stream);
@@ -162,6 +165,10 @@ export class FlatwhiteCameraCard extends HTMLElement {
   private moveButtons: HTMLButtonElement[] = [];
   private main = new Feed();
   private second = new Feed();
+  /** The tapped picture, over the whole screen. */
+  private large = new Feed();
+  private dialog?: HTMLDialogElement;
+  private enlarged: '' | 'view' | 'package' = '';
   private visible = false;
   private io?: IntersectionObserver;
   private busy = '';
@@ -175,6 +182,8 @@ export class FlatwhiteCameraCard extends HTMLElement {
     this.input = { ...config };
     this.config = normalizeCamera(this.data, config);
     this.childrenCards = []; this.tabs = []; this.selected = 0;
+    this.closeLarge();
+    this.dialog = undefined;
     this.nodes = {};
     this.detectButtons = [];
     this.moveButtons = [];
@@ -194,6 +203,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
     } else this.visible = true;
   }
   disconnectedCallback() {
+    this.closeLarge();
     this.visible = false;
     this.io?.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -242,11 +252,11 @@ export class FlatwhiteCameraCard extends HTMLElement {
     });
     head.append(titles, this.nodes.privacy);
 
-    const view = this.buildView('view', this.main, () => this.config.entity);
+    const view = this.buildView('view', this.main);
     const views = el('div', 'views');
     views.append(view);
     if (this.config.package) {
-      const second = this.buildView('package', this.second, () => this.config.package!.entity);
+      const second = this.buildView('package', this.second);
       this.nodes.packageLabel = el('span', 'view-label');
       second.append(this.nodes.packageLabel);
       views.append(second);
@@ -314,20 +324,59 @@ export class FlatwhiteCameraCard extends HTMLElement {
     this.applyAppearance();
   }
 
-  private buildView(key: string, feed: Feed, entity: () => string) {
+  private buildView(key: 'view' | 'package', feed: Feed) {
     const view = el('div', key === 'view' ? 'view' : `view ${key}`);
-    view.addEventListener('click', (ev) => { if (ev.target === view || (ev.target as HTMLElement).classList.contains('snapshot')) moreInfo(this, entity()); });
+    view.tabIndex = 0;
+    view.setAttribute('role', 'button');
+    bindTranslation(view, 'Open a larger view', 'aria-label');
+    view.addEventListener('click', () => { if (feed.active) this.openLarge(key); });
+    view.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (feed.active) this.openLarge(key); } });
+    this.addVeil(key, view, feed);
+    return view;
+  }
+  private addVeil(key: string, view: HTMLElement, feed: Feed) {
     const veil = el('div', 'veil');
     const text = el('span', 'veil-text');
     veil.append(icon('mdi:eye-off-outline'), text);
     this.nodes[`${key}Veil`] = veil;
     this.nodes[`${key}Text`] = text;
     view.append(feed.screen, veil);
-    return view;
   }
 
+  /** A modal dialog in this shadow root: Home Assistant's stream stays blank when it is attached to <body>. */
+  private openLarge(key: 'view' | 'package') {
+    if (!this.dialog) {
+      const dialog = this.dialog = el('dialog', 'large');
+      const close = el('button', 'large-close');
+      close.type = 'button';
+      bindTranslation(close, 'Close', 'aria-label');
+      close.append(icon('mdi:close'));
+      close.addEventListener('click', () => this.closeLarge());
+      this.addVeil('large', dialog, this.large);
+      this.nodes.largeLabel = el('span', 'view-label');
+      dialog.append(this.nodes.largeLabel, close);
+      // The picture fills the dialog, so a click on the dialog itself is on the backdrop.
+      dialog.addEventListener('click', (ev) => { if (ev.target === dialog) this.closeLarge(); });
+      dialog.addEventListener('close', () => { this.enlarged = ''; this.large.drop(); this.update(); });
+      this.root.append(dialog);
+    }
+    this.enlarged = key;
+    this.dialog.dataset.shape = key === 'package' ? 'landscape' : this.config.portrait ? 'portrait' : 'wide';
+    if (!this.dialog.open) this.dialog.showModal();
+    this.update();
+  }
+  private closeLarge() { if (this.dialog?.open) this.dialog.close(); }
+
   /** Shows a camera's picture, or says why there is none. Only streams while someone can see it. */
-  private showFeed(key: string, feed: Feed, cam: Entity | undefined, privacy: boolean, options: Parameters<Feed['show']>[2]) {
+  private showFeed(key: string, feed: Feed, cam: Entity | undefined, privacy: boolean, options: FeedOptions) {
+    if (key === this.enlarged) {
+      // The same picture plays large: one video at a time is enough.
+      feed.drop();
+      this.showFeed('large', this.large, cam, privacy, { ...options, contain: true, controls: true });
+      setText(this.nodes.largeLabel, options.name);
+      this.nodes[`${key}Veil`].hidden = true;
+      return;
+    }
     const online = connected(this.data) && !!cam && cam.state !== 'unavailable';
     const play = online && !privacy && this.enabled && this.isConnected && this.visible && document.visibilityState !== 'hidden';
     if (play) feed.show(this.data!, cam!, options);
@@ -369,7 +418,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
     let start: { x: number; y: number } | undefined;
     panels.addEventListener('touchstart', e => {
       start = undefined;
-      if (this.config.layout === 'grid' || e.touches.length !== 1 || e.composedPath().some(n => n instanceof HTMLElement && n.matches('button,input,select,a'))) return;
+      if (this.config.layout === 'grid' || e.touches.length !== 1 || e.composedPath().some(n => n instanceof HTMLElement && n.matches('button,input,select,a,dialog'))) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     }, { passive: true });
     panels.addEventListener('touchcancel', () => { start = undefined; }, { passive: true });
@@ -460,7 +509,7 @@ export class FlatwhiteCameraCard extends HTMLElement {
     (n.privacy as HTMLButtonElement).disabled = !connected(this.data) || !cam || cam.state === 'unavailable' || (!!this.busy && this.busy !== 'privacy');
 
     const extra = this.config.package;
-    this.showFeed('view', this.main, cam, privacy, { name: this.config.name || 'Camera', contain: this.config.portrait });
+    this.showFeed('view', this.main, cam, privacy, { name: n.name.textContent || 'Camera', contain: this.config.portrait });
     if (extra) {
       const second = this.data.states[extra.entity], name = extra.name || 'Packages';
       const streams = !!(Number(second?.attributes.supported_features) & STREAM);

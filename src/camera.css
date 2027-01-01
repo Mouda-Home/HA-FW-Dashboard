@@ -94,9 +94,9 @@ select {
 .portrait .snapshot { object-fit: contain; }
 @container (max-width: 560px) { .portrait .view { aspect-ratio: 3 / 4; height: auto; } }
 
-/* A doorbell and its package camera: the doorbell stays the main picture. On a phone the small one goes underneath. */
+/* A doorbell and its package camera: the doorbell stays the main picture. On a phone both fill the width, one above the other. */
 .two-views .views { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.two-views .package { aspect-ratio: 4 / 3; height: auto; width: 60%; justify-self: center; border-radius: 16px; }
+.two-views .package { aspect-ratio: 4 / 3; height: auto; }
 .package .snapshot { object-fit: contain; }
 .view-label {
   position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; pointer-events: none;
@@ -105,7 +105,7 @@ select {
 /* Beside it, at its foot, as on an upright tablet. */
 @container (min-width: 561px) {
   .two-views .views { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: end; }
-  .two-views .package { width: 100%; }
+  .two-views .package { border-radius: 16px; }
   .two-views.portrait .view:not(.package) { aspect-ratio: 3 / 4; height: auto; }
 }
 /* A tall picture leaves room at its sides here: the small one sits in that space, without covering it. */
@@ -114,6 +114,26 @@ select {
   .two-views.portrait .view:not(.package) { aspect-ratio: auto; height: min(72vh, 620px); }
   .two-views.portrait .package { position: absolute; right: 16px; bottom: 16px; width: min(300px, calc((100cqw - 509px) / 2 - 28px)); }
 }
+
+/* A tapped picture, as large as the screen allows. Its box has the picture's own shape. */
+.view { cursor: pointer; }
+.view:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.large {
+  --ratio: 16 / 9; width: min(100vw - 24px, (100dvh - 24px) * var(--ratio)); height: auto; aspect-ratio: var(--ratio);
+  max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 24px; overflow: hidden;
+  background: #0b0d10; box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
+}
+.large[data-shape="portrait"] { --ratio: 3 / 4; }
+.large[data-shape="landscape"] { --ratio: 4 / 3; }
+.large::backdrop { background: rgba(10, 7, 5, .8); }
+.large .screen > * { --video-max-height: 100%; }
+.large .snapshot { object-fit: contain; }
+.large .view-label { left: 14px; top: 14px; padding: 8px 14px; font-size: 14px; }
+.large-close {
+  position: absolute; right: 10px; top: 10px; width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; background: rgba(11, 13, 16, .62);
+}
+.large-close ha-icon { --mdc-icon-size: 24px; }
 
 /* Wide: the picture on the left, the controls beside it. */
 @container (min-width: 720px) {
