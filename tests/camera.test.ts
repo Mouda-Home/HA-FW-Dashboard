@@ -374,3 +374,41 @@ describe('Portrait cameras', () => {
     expect(classes({}).contains('view-only')).toBe(true);
   });
 });
+
+describe('Package camera', () => {
+  const mount = (second: any, over: object = {}) => {
+    const card = new FlatwhiteCameraCard() as any;
+    card.setConfig({ entity: 'camera.door', portrait: true, package: { entity: 'camera.step' }, ...over });
+    document.body.append(card); card.visible = true;
+    const states: any = { 'camera.door': ent('camera.door', 'idle', { supported_features: 2 }) };
+    if (second) states['camera.step'] = second;
+    card.hass = { states, connection: { connected: true } };
+    return { card, door: card.shadowRoot.querySelector('.view:not(.package)'), step: card.shadowRoot.querySelector('.package') };
+  };
+  test('both cameras stream on one card, and both stop when it leaves the screen', () => {
+    const { card, door, step } = mount(ent('camera.step', 'idle', { supported_features: 2 }));
+    expect(door.querySelector('ha-camera-stream').stateObj.entity_id).toBe('camera.door');
+    expect(step.querySelector('ha-camera-stream').stateObj.entity_id).toBe('camera.step');
+    expect(step.querySelector('.view-label').textContent).toBe('Packages');
+    card.visible = false; card.hass = { ...card.hass };
+    expect(card.shadowRoot.querySelector('ha-camera-stream')).toBeNull();
+  });
+  test('a second camera without a stream shows refreshed snapshots', () => {
+    const { card, door, step } = mount(ent('camera.step', 'idle', { supported_features: 0, access_token: 't' }));
+    expect(door.querySelector('ha-camera-stream')).not.toBeNull();
+    expect(step.querySelector('.snapshot').getAttribute('src')).toStartWith('/api/camera_proxy/camera.step?token=t&t=');
+    card.remove(); expect(step.querySelector('.snapshot')).toBeNull();
+  });
+  test('a missing or offline second camera says so and leaves the first alone', () => {
+    for (const [second, text] of [[undefined, 'Camera not found'], [ent('camera.step', 'unavailable'), 'The camera is offline']] as const) {
+      const { door, step } = mount(second);
+      expect(step.querySelector('.veil-text').textContent).toBe(text);
+      expect(door.querySelector('ha-camera-stream')).not.toBeNull();
+      expect(door.querySelector('.veil').hidden).toBe(true);
+    }
+  });
+  test('without the option there is one view; a wrong entity is refused', () => {
+    expect(mount(undefined, { package: undefined }).step).toBeNull();
+    expect(() => mount(undefined, { package: { entity: 'sensor.x' } })).toThrow('package.entity');
+  });
+});

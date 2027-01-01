@@ -35,9 +35,10 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 }
 .privacy.on { background: var(--active); color: var(--active-fg); }
 
+.views { grid-area: view; min-width: 0; }
 /* The picture: always 16:9 so the card doesn't jump while the stream connects. */
 .view {
-  grid-area: view; position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden;
+  position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden;
   background: #0b0d10; box-shadow: inset 0 0 0 1px var(--border);
 }
 .screen, .screen > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -92,6 +93,20 @@ select {
 .portrait .screen > * { --video-max-height: 100%; }
 .portrait .snapshot { object-fit: contain; }
 @container (max-width: 560px) { .portrait .view { aspect-ratio: 3 / 4; height: auto; } }
+
+/* A doorbell and its package camera: side by side at one height (3:4 beside 4:3), one above the other on a phone. */
+.two-views .views { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.two-views .package { aspect-ratio: 4 / 3; height: auto; }
+.package .snapshot { object-fit: contain; }
+.view-label {
+  position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none;
+  font-size: 12.5px; font-weight: 650; color: #fff; background: rgba(11, 13, 16, .62);
+}
+@container (min-width: 561px) {
+  .two-views .views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .two-views.portrait .views { grid-template-columns: minmax(0, 9fr) minmax(0, 16fr); }
+  .two-views.portrait .view:not(.package) { aspect-ratio: 3 / 4; height: auto; }
+}
 
 /* Wide: the picture on the left, the controls beside it. */
 @container (min-width: 720px) {
