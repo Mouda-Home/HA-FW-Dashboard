@@ -324,18 +324,25 @@ select {
 .portrait .snapshot { object-fit: contain; }
 @container (max-width: 560px) { .portrait .view { aspect-ratio: 3 / 4; height: auto; } }
 
-/* A doorbell and its package camera: side by side at one height (3:4 beside 4:3), one above the other on a phone. */
+/* A doorbell and its package camera: the doorbell stays the main picture. On a phone the small one goes underneath. */
 .two-views .views { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.two-views .package { aspect-ratio: 4 / 3; height: auto; }
+.two-views .package { aspect-ratio: 4 / 3; height: auto; width: 60%; justify-self: center; border-radius: 16px; }
 .package .snapshot { object-fit: contain; }
 .view-label {
-  position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none;
-  font-size: 12.5px; font-weight: 650; color: #fff; background: rgba(11, 13, 16, .62);
+  position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  font-size: 11.5px; font-weight: 650; color: #fff; background: rgba(11, 13, 16, .62);
 }
+/* Beside it, at its foot, as on an upright tablet. */
 @container (min-width: 561px) {
-  .two-views .views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .two-views.portrait .views { grid-template-columns: minmax(0, 9fr) minmax(0, 16fr); }
+  .two-views .views { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: end; }
+  .two-views .package { width: 100%; }
   .two-views.portrait .view:not(.package) { aspect-ratio: 3 / 4; height: auto; }
+}
+/* A tall picture leaves room at its sides here: the small one sits in that space, without covering it. */
+@container (min-width: 800px) {
+  .two-views.portrait .views { position: relative; display: block; }
+  .two-views.portrait .view:not(.package) { aspect-ratio: auto; height: min(72vh, 620px); }
+  .two-views.portrait .package { position: absolute; right: 16px; bottom: 16px; width: min(300px, calc((100cqw - 509px) / 2 - 28px)); }
 }
 
 /* Wide: the picture on the left, the controls beside it. */
