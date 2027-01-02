@@ -22,6 +22,24 @@
 >
 > Point the Uptime Kuma integration at an address that survives an Ethernet failure (such as `127.0.0.1` on the same machine), or its readings go away with the cable.
 >
+> `switches: { title: Plugs, items: [...] }` lists plain switches. Add `models` to draw a plug in 3D instead, with each outlet lit while it's on. Tap an outlet to switch it, or its name for its details:
+>
+> ```yaml
+> switches:
+>   title: Plugs
+>   models:
+>     - style: outdoor # a black outdoor plug, two outlets from left to right
+>       room: outdoor
+>       outlets:
+>         - { entity: switch.patio_left, name: Patio left }
+>         - { entity: switch.patio_right, name: Patio right }
+>     - style: strip # a white power strip, six outlets from the cord's end
+>       outlets:
+>         - { entity: light.desk_lamp, name: Desk lamp }
+>         - null # no name or button for this outlet
+>         - { entity: switch.charger, name: Charger }
+> ```
+>
 > Tap a number to see its last 24 hours: the purifier's readings, the computer's, the car's, the speed test's and the room temperature on a climate tile. The line is a smoothed average and the faint band reaches the lowest and highest readings. It reads Home Assistant's own history, so an entity left out of the recorder has nothing to show.
 >
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture. For a doorbell with a second camera that looks down at the doorstep, `package: { entity: camera.front_door_package_camera, name: Packages }` puts both pictures on one card. Tap a camera picture to open it large. In UniFi Protect that entity is disabled until you turn it on.

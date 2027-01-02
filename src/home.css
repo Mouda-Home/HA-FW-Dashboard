@@ -792,6 +792,42 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 }
 .switch-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--well); }
 .switch-name { flex: 1; text-align: left; border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; }
+/* Plugs in 3D: every outlet can be tapped, its name below it, or beside it on a narrow card. */
+.bento.bento > .switches-card.has-plugs { display: block; grid-column: 1 / -1; }
+.plug-devices { display: grid; grid-template-columns: minmax(0, 24fr) minmax(0, 76fr); align-items: end; gap: 20px; max-width: 1040px; margin: -34px auto 0; }
+.plug-devices:has(> :only-child) { grid-template-columns: minmax(0, 1fr); max-width: 820px; margin-top: 6px; }
+.plug-device { position: relative; padding-bottom: 54px; }
+.plug-device[data-style="outdoor"]:only-child { width: 260px; margin: auto; }
+.plug-model { filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .34)); }
+.plug-model > * { display: block; width: 100%; }
+.plug-3d { -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%); }
+[data-kind="strip"] > .plug-3d { -webkit-mask: linear-gradient(90deg, transparent, #000 4%); mask: linear-gradient(90deg, transparent, #000 4%); }
+[data-kind="strip-tall"] > .plug-3d { -webkit-mask: linear-gradient(transparent, #000 4%); mask: linear-gradient(transparent, #000 4%); }
+.plug-device.gone .plug-model { opacity: .45; filter: grayscale(1); }
+.plug-flat .ring { fill: #b4b9bd; }
+.plug-flat .ring.on { fill: #ffbf5e; }
+.plug-outlet, .plug-name { position: absolute; border: 0; padding: 0; background: none; color: var(--fg); font: inherit; }
+.plug-outlet { left: var(--x); top: 0; height: calc(100% - 54px); width: 12%; translate: -50%; border-radius: 18px; }
+[data-style="outdoor"] > .plug-outlet { width: 34%; }
+.plug-outlet:not(:disabled) { cursor: pointer; }
+.plug-outlet:disabled { opacity: 1; }
+@media (hover: hover) { .plug-outlet:hover:not(:disabled) { background: rgba(255, 255, 255, .14); } }
+.plug-outlet:active:not(:disabled) { background: rgba(255, 255, 255, .24); }
+.plug-name { left: var(--x); bottom: 0; width: 12%; height: 50px; translate: -50%; display: grid; gap: 1px; align-content: start; font-size: 13px; font-weight: 650; line-height: 1.15; letter-spacing: -.01em; text-align: center; }
+[data-style="outdoor"] > .plug-name { width: 33%; }
+.plug-name small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.plug-name.on small { color: #a85f00; }
+.dark .plug-name.on small { color: #ffbf5e; }
+.tall > .plug-devices { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.tall .plug-device { padding-bottom: 0; }
+.tall .plug-device[data-style="outdoor"] { width: 200px; margin: 0 auto; }
+.tall .plug-outlet { height: 100%; }
+.tall [data-style="outdoor"] > .plug-name { top: 60%; bottom: auto; left: -34px; width: 72px; }
+.tall [data-style="outdoor"] > .plug-name ~ .plug-name { left: calc(100% + 34px); }
+.tall [data-style="strip"] > .plug-model { width: 96px; }
+.tall [data-style="strip"] > .plug-outlet { left: 0; top: var(--y); width: 84px; height: 46px; translate: 0 -50%; }
+.tall [data-style="strip"] > .plug-name { left: 112px; top: var(--y); bottom: auto; width: auto; height: auto; translate: 0 -50%; font-size: 15px; text-align: left; }
+.tall [data-style="strip"] > .plug-name small { font-size: 13px; }
 .purifier-card.on { --active: #0a84ff; --active-fg: #fff; --glow: rgba(10, 132, 255, .4); }
 .light-tile.purifier-card.on { background: linear-gradient(165deg, rgba(100, 180, 255, .35) 0%, rgba(100, 180, 255, .08) 58%, transparent 100%), var(--glass-strong); }
 .light-tile.purifier-card.on::after { background: radial-gradient(160px circle at 41px 41px, rgba(110, 185, 255, .6), transparent 70%); }
