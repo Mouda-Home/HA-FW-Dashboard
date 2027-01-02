@@ -1,5 +1,6 @@
 import {openGraph} from './history-popup';
 import {PurifierModel,AIR_COLORS} from './purifier-model';
+import {PlugModel,OUTLETS,type PlugKind,type PlugModelConfig} from './plug-model';
 import {CAR_PARTS,VehicleModel,type CarPart,type CarState} from './vehicle-model';
 import {el,icon,button,moreInfo,connected,emitError,setText,setAttr,syncRange,type Hass,type Entity} from './types';
 
@@ -129,15 +130,53 @@ export class VehicleSection implements ExtraSection {
   }
 }
 
+/** A plug in 3D: tap an outlet to switch it, or its name for its details. */
+class PlugDevice {
+  readonly element=el('div','plug-device');
+  private models:PlugModel[]=[];private outlets;private tall?:boolean;private hass?:Hass;
+  constructor(private c:PlugModelConfig,run:Run){
+    this.element.dataset.style=c.style;
+    this.outlets=c.outlets.map(o=>{
+      if(!o)return;const id=o.entity;const hit=el('button','plug-outlet');hit.type='button';hit.addEventListener('click',()=>run(id,id.split('.')[0],this.hass?.states[id]?.state==='on'?'turn_off':'turn_on',{entity_id:id}));
+      const label=el('button','plug-name');label.type='button';label.addEventListener('click',()=>moreInfo(this.element,id));const text=el('small');label.append(el('span','',o.name),text);this.element.append(hit,label);return {id,name:o.name,hit,label,text};});
+  }
+  /** The strip lies down on a wide card and stands up on a narrow one. */
+  set layout(tall:boolean){
+    if(tall===this.tall)return;this.tall=tall;const kind:PlugKind=this.c.style==='strip'&&tall?'strip-tall':this.c.style;
+    const model=this.models.find(m=>m.element.dataset.kind===kind)||new PlugModel(kind);if(!this.models.includes(model))this.models.push(model);
+    this.element.querySelector('.plug-model')?.remove();this.element.prepend(model.element);
+    this.outlets.forEach((o,i)=>{if(!o)return;const [x,y]=OUTLETS[kind][i];for(const e of [o.hit,o.label]){e.style.setProperty('--x',`${x*100}%`);e.style.setProperty('--y',`${y*100}%`);}});
+    if(this.hass)this.data=this.hass;
+  }
+  /** How many are on. */
+  get on(){return this.outlets.filter(o=>o&&this.hass?.states[o.id]?.state==='on').length;}
+  set data(hass:Hass){
+    this.hass=hass;const states=this.outlets.map(o=>{const s=o&&hass.states[o.id]?.state;return valid(s)?s==='on':undefined;});
+    this.outlets.forEach((o,i)=>{if(!o)return;const s=states[i];setText(o.text,s===undefined?'Unavailable':s?'On':'Off');o.label.classList.toggle('on',!!s);o.hit.disabled=!connected(hass)||s===undefined;o.hit.setAttribute('aria-pressed',String(!!s));setAttr(o.hit,'aria-label',`Turn ${o.name} ${s?'off':'on'}`);});
+    this.element.classList.toggle('gone',states.every(s=>s===undefined));
+    this.models.find(m=>m.element.parentElement===this.element)?.update({on:states.includes(true),outlets:states});
+  }
+}
+
+/** Narrower than this, the plugs stack and the strip stands up. */
+const PLUGS_WIDE=640;
+
 export class SwitchesSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card switches-card');
-  private rows;private hass?:Hass;private state=el('div','device-state');private badge=el('span','power-toggle static');
-  constructor(title:string,glyph:string,list:SwitchConfig[],run:Run){
+  private rows;private hass?:Hass;private state=el('div','device-state');private badge=el('span','power-toggle static');private devices:PlugDevice[];
+  constructor(title:string,glyph:string,list:SwitchConfig[],run:Run,models:PlugModelConfig[]=[]){
     this.badge.append(icon(glyph));const top=el('div','tile-top');top.append(this.badge,this.state);this.element.append(top,el('div','device-name',title));
+    this.devices=models.map(m=>new PlugDevice(m,run));
+    if(this.devices.length){
+      this.element.classList.add('has-plugs');const body=el('div','plug-devices');body.append(...this.devices.map(d=>d.element));this.element.append(body);
+      const fit=(width:number)=>{const tall=width<PLUGS_WIDE;this.element.classList.toggle('tall',tall);for(const d of this.devices)d.layout=tall;};
+      fit(globalThis.innerWidth||PLUGS_WIDE);if(typeof ResizeObserver!=='undefined')new ResizeObserver(([e])=>{if(e.contentRect.width)fit(e.contentRect.width);}).observe(this.element);
+    }
     this.rows=list.map(c=>{const row=el('div','switch-row');const name=el('button','switch-name',c.name);name.type='button';name.addEventListener('click',()=>moreInfo(this.element,c.entity));const text=el('span','extra-label');const b=button(`Turn ${c.name} on`,c.icon||'mdi:power',()=>run(c.entity,c.entity.split('.')[0],this.hass?.states[c.entity]?.state==='on'?'turn_off':'turn_on',{entity_id:c.entity}),'room-toggle');row.append(name,text,b);this.element.append(row);return {c,row,text,b};});
   }
   set data(hass:Hass){
     this.hass=hass;let on=0;for(const {c,text,b} of this.rows){const s=hass.states[c.entity]?.state;const lit=s==='on';if(lit)on++;setText(text,valid(s)?(lit?'On':'Off'):'Unavailable');b.classList.toggle('on',lit);b.disabled=!connected(hass)||!valid(s);b.setAttribute('aria-pressed',String(lit));setAttr(b,'aria-label',`Turn ${c.name} ${lit?'off':'on'}`);}
+    for(const d of this.devices){d.data=hass;on+=d.on;}
     setText(this.state,on?`${on} on`:'All off');this.element.classList.toggle('on',on>0);
   }
 }
