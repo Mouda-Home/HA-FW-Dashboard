@@ -50,7 +50,7 @@ describe('computer card',()=>{
   test('a missing temperature is not taken for a cool one',()=>{const {root,seen}=make({...ON,temp:e('unknown')});expect(root.querySelector('.purifier-air')!.textContent).toBe('');expect(root.querySelector('.purifier-facts')!.textContent).toContain('—');expect(seen[0].temp).toBeUndefined();expect(seen[0].on).toBe(true);});
   test("a computer's own temperature is not its room's",()=>{
     const t={state:'80',attributes:{device_class:'temperature',unit_of_measurement:'°F'}};const reg=(platform:string)=>({area_id:'office',platform});
-    const found=discover({states:{'sensor.a_gpu':{entity_id:'sensor.a_gpu',...t},'sensor.b_room':{entity_id:'sensor.b_room',...t}},entities:{'sensor.a_gpu':reg('system_bridge'),'sensor.b_room':reg('mqtt')},devices:{},areas:{office:{area_id:'office',name:'Office'}}} as any);
+    const found=discover({states:{'sensor.a_gpu':{entity_id:'sensor.a_gpu',...t},'sensor.a_srv':{entity_id:'sensor.a_srv',...t},'sensor.b_room':{entity_id:'sensor.b_room',...t}},entities:{'sensor.a_gpu':reg('system_bridge'),'sensor.a_srv':reg('glances'),'sensor.b_room':reg('mqtt')},devices:{},areas:{office:{area_id:'office',name:'Office'}}} as any);
     expect(found.temperatures).toEqual({office:'sensor.b_room'});
   });
 });

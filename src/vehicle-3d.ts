@@ -13,6 +13,7 @@ export {Pc3D} from './pc-3d';
 export {Split3D} from './split-3d';
 export {Tv3D} from './tv-3d';
 export {Light3D} from './light-3d';
+export {Server3D} from './server-3d';
 export {Plug3D} from './plug-3d';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);

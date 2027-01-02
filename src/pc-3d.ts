@@ -9,7 +9,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Joins the meshes under `group` that share a material: hundreds of small parts would each cost a draw call. */
-function join(group,keep=[]){
+export function join(group,keep=[]){
  group.updateMatrixWorld(true);const back=group.matrixWorld.clone().invert(),sets=new Map();
  const walk=o=>{if(keep.includes(o))return;for(const c of o.children)walk(c);if(o.isMesh&&!o.material.transparent){const k=[o.material.uuid,o.castShadow,o.receiveShadow].join();(sets.get(k)||sets.set(k,[]).get(k)).push(o);}};walk(group);
  for(const list of sets.values()){if(list.length<2)continue;

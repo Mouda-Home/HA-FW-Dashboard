@@ -43,6 +43,26 @@ describe('server health',()=>{
     const tile=s.element.querySelector('.server-app');s.data={...h,states:{...h.states}};expect(s.element.querySelector('.server-app')).toBe(tile);
     s.data=hass([['Immich','up'],['Plex','up'],['Sonarr','up'],['Vault','up']]);expect(read().length).toBe(4);expect(s.element.classList.contains('down')).toBe(false);
   });
+  test('Ethernet down with the backup Wi-Fi answering',()=>{
+    const c={ethernet:'sensor.m0_status',wifi:'sensor.m1_status'};const say=(list:M[])=>{const h=hass(list);return serverText(findMonitors(h),h,c);};
+    expect(say([['Cable','down'],['Wi-Fi','up'],['Immich','up']])).toEqual({text:'Ethernet down · on backup Wi-Fi',level:'backup'});
+    expect(say([['Cable','down'],['Wi-Fi','up'],['Immich','down']])).toEqual({text:'Ethernet down · on backup Wi-Fi · 1 app down',level:'down'});
+    expect(say([['Cable','down'],['Wi-Fi','down'],['Immich','up']])).toEqual({text:'2 of 3 down',level:'down'});
+    expect(say([['Cable','up'],['Wi-Fi','up']]).level).toBe('ok');
+    const s=new ServerSection(c);s.data=hass([['Cable','down'],['Wi-Fi','up','2']]);const tile=(id:string)=>s.element.querySelector(`[data-entity="${id}"] .extra-label`)!.textContent;
+    expect(s.element.classList.contains('backup')).toBe(true);expect(tile('sensor.m1_status')).toBe('2 ms · In use');
+    s.data=hass([['Cable','up'],['Wi-Fi','up','2']]);expect(s.element.classList.contains('backup')).toBe(false);expect(tile('sensor.m1_status')).toBe('2 ms');
+  });
+  test("the server's own readings, with temperature in °C and high values marked",()=>{
+    const s=new ServerSection({readings:[{entity:'sensor.cpu',name:'Processor'},{entity:'sensor.t',name:'Temperature',warn:85},{entity:'sensor.disk',name:'Disk used',warn:90}]});const h=hass([['Immich','up']]);
+    Object.assign(h.states,{'sensor.cpu':{state:'1.4',attributes:{unit_of_measurement:'%'}},'sensor.t':{state:'116.6',attributes:{unit_of_measurement:'°F'}},'sensor.disk':{state:'91',attributes:{unit_of_measurement:'%'}}});s.data=h;
+    const read=()=>[...s.element.querySelectorAll('.extra-value')].map(x=>[x.textContent,x.classList.contains('attention')]);
+    expect(read()).toEqual([['1%',false],['47°C',false],['91%',true]]);
+    s.data={...h,states:{}};expect(read().every(([text,hot])=>text==='—'&&!hot)).toBe(true);
+  });
+  test('the laptop can be left out',()=>{
+    expect(new ServerSection({}).element.querySelector('.server-flat')).not.toBeNull();expect(new ServerSection({model:false}).element.classList.contains('has-model')).toBe(false);
+  });
   test('a saved order comes first, the rest follow by name, and gone monitors are ignored',()=>{
     const h=hass([['Immich','up'],['Plex','up'],['Glances','up']]);const names=(o?:string[])=>arrangeMonitors(findMonitors(h),o).map((m:any)=>m.name);
     expect(names()).toEqual(['Glances','Immich','Plex']);expect(names(['sensor.gone_status','sensor.m1_status'])).toEqual(['Plex','Glances','Immich']);
