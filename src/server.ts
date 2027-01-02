@@ -1,8 +1,9 @@
 import type {ExtraSection} from './extras';
+import {ServerModel} from './server-model';
 import {connected,el,icon,moreInfo,setText,type Hass} from './types';
 
 /** Server health: one dot per Uptime Kuma monitor. Status only: nothing here can start or stop an app. */
-export interface ServerConfig {name?:string;/** Without a room, the card shows on the overview only. */room?:string;/** Status sensors to show, in this order. Without it, every Uptime Kuma monitor that isn't hidden. */items?:{entity:string;name?:string}[];}
+export interface ServerConfig {name?:string;/** Without a room, the card shows on the overview only. */room?:string;/** Status sensors to show, in this order. Without it, every Uptime Kuma monitor that isn't hidden. */items?:{entity:string;name?:string}[];/** The laptop in 3D unless this is `false`. `link`: the monitor its Ethernet lights follow. */model?:{link?:string;motion?:boolean}|false;}
 export interface Monitor {name:string;status:string;response?:string;}
 
 /** Uptime Kuma makes one device per monitor. A group is left out: its members already show. */
@@ -30,10 +31,11 @@ export function serverText(list:Monitor[],hass:Hass):{text:string;level:'ok'|'do
 
 export class ServerSection implements ExtraSection {
   readonly element=el('article','light-tile extra-card server-card');
-  private state=el('div','device-state');private grid=el('div','server-apps');private tiles:{m:Monitor;tile:HTMLButtonElement;text:HTMLElement}[]=[];private key='';
+  private state=el('div','device-state');private grid=el('div','server-apps');private tiles:{m:Monitor;tile:HTMLButtonElement;text:HTMLElement}[]=[];private key='';private model?:ServerModel;
   constructor(private c:ServerConfig,private order?:string[]){
     const badge=el('span','power-toggle static');badge.append(icon('mdi:server'));const titles=el('div','server-titles');titles.append(el('div','device-name',c.name||'Server'),this.state);
     const head=el('div','server-head');head.append(badge,titles);this.element.append(head,this.grid);
+    if(c.model!==false){this.model=new ServerModel(c.model?.motion!==false);this.element.classList.add('has-model');this.element.append(this.model.element);}
   }
   set data(hass:Hass){
     const list=arrangeMonitors(findMonitors(hass,this.c.items),this.order);const key=JSON.stringify(list);
@@ -43,5 +45,7 @@ export class ServerSection implements ExtraSection {
       setText(text,s==='up'?(ms===undefined?'Running':`${ms.toLocaleString(hass.locale?.language)} ms`):s==='down'?'Down':s==='pending'?'Checking again':s==='maintenance'?'Maintenance':'No reading');
     }
     const {text,level}=serverText(list,hass);setText(this.state,text);this.element.classList.toggle('ok',level==='ok');this.element.classList.toggle('down',level==='down');
+    const apps=list.map(m=>stateOf(m,hass)),link=this.c.model&&this.c.model.link;const on=apps.some(s=>s!=='unknown');
+    this.model?.update({on,level,apps,link:!on?'unknown':link?stateOf({name:'',status:link},hass):apps.includes('up')?'up':'unknown'});
   }
 }
