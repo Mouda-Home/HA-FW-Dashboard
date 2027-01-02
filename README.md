@@ -8,6 +8,20 @@
 >
 > `server: {}` adds a server health card: a green, orange, red or gray dot for each monitor of Home Assistant's Uptime Kuma integration (Uptime Kuma 2.0 or later). Hide a monitor's status sensor in Home Assistant to leave it out, or list the ones you want with `items: [{ entity: sensor.immich_status, name: Immich }]`. `name` changes the title and `room` also shows it on that room's page.
 >
+> The card shows the server as a 3D laptop (an Asus ZenBook 14 with a USB-C hub). Its screen has one light per monitor, in the card's order, and goes dark without readings. `model: false` leaves it out, `model: { motion: false }` keeps it still. Optional:
+>
+> ```yaml
+> server:
+>   ethernet: sensor.server_ethernet_status   # monitor of the wired address: the hub's lights and cable follow it
+>   wifi: sensor.server_wifi_status           # monitor of a backup Wi-Fi address: shown in use while Ethernet is down
+>   load: sensor.server_cpu_usage             # percent: the heartbeat on the screen speeds up with it
+>   readings:                                 # for example from Home Assistant's Glances integration; `warn` turns a value red
+>     - { entity: sensor.server_cpu_usage, name: Processor }
+>     - { entity: sensor.server_cpu_temperature, name: Temperature, warn: 85 }   # always shown in °C
+> ```
+>
+> Point the Uptime Kuma integration at an address that survives an Ethernet failure (such as `127.0.0.1` on the same machine), or its readings go away with the cable.
+>
 > Tap a number to see its last 24 hours: the purifier's readings, the computer's, the car's, the speed test's and the room temperature on a climate tile. The line is a smoothed average and the faint band reaches the lowest and highest readings. It reads Home Assistant's own history, so an entity left out of the recorder has nothing to show.
 >
 > `doorbell: { event: event.front_door_doorbell, camera: camera.front_door, name: Front door, duration: 60 }` opens a live view over the dashboard when the event entity reports a `ring`. It closes after `duration` seconds. That camera is then left out of the automatic Camera card; set `camera:` to show it there too, with `portrait: true` for a tall picture. For a doorbell with a second camera that looks down at the doorstep, `package: { entity: camera.front_door_package_camera, name: Packages }` puts both pictures on one card. Tap a camera picture to open it large. In UniFi Protect that entity is disabled until you turn it on.
@@ -513,7 +527,7 @@ pc:
   motion: true                          # false keeps to still pictures
 ```
 
-The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; a computer that can't be reached can't say why, so the card says "Asleep or off", or "Hibernating or off" once it has been away for `hibernate_after` minutes. A restart of Home Assistant starts that count again. A System Bridge temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
+The lights in the case follow the graphics card: blue below 60°C, amber from 60, red from 80. The temperature is always shown in °C. The computer counts as on while `temperature` or `memory` has a value, so give at least one of them; a computer that can't be reached can't say why, so the card says "Asleep or off", or "Hibernating or off" once it has been away for `hibernate_after` minutes. A restart of Home Assistant starts that count again. A System Bridge or Glances temperature is never taken for its room's temperature. The model is drawn by `dist/vehicle-3d.js`, with no model file; if that can't load, a flat drawing stays.
 
 ## Goodnight check
 

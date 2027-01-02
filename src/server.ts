@@ -1,6 +1,6 @@
 import {readingText,type ExtraSection} from './extras';
 import {openGraph} from './history-popup';
-import type {PcReading} from './pc';
+import {celsius,type PcReading} from './pc';
 import {ServerModel,type ServerLevel} from './server-model';
 import {connected,el,icon,moreInfo,setText,type Hass} from './types';
 
@@ -41,7 +41,7 @@ export class ServerSection implements ExtraSection {
   constructor(private c:ServerConfig,private order?:string[]){
     const badge=el('span','power-toggle static');badge.append(icon('mdi:server'));const titles=el('div','server-titles');titles.append(el('div','device-name',c.name||'Server'),this.state);
     const head=el('div','server-head');head.append(badge,titles);
-    this.values=(c.readings||[]).map(r=>{const b=el('button','extra-reading');b.type='button';b.addEventListener('click',()=>openGraph(this.element,{entity:r.entity,name:r.name,device:c.name||'Server',digits:r.digits}));const value=el('span','extra-value');b.append(value,el('span','extra-label',r.name));this.stats.append(b);return {r,value};});
+    this.values=(c.readings||[]).map(r=>{const b=el('button','extra-reading');b.type='button';b.addEventListener('click',()=>openGraph(this.element,{entity:r.entity,name:r.name,device:c.name||'Server',digits:r.digits,celsius:true}));const value=el('span','extra-value');b.append(value,el('span','extra-label',r.name));this.stats.append(b);return {r,value};});
     const body=el('div','server-body');if(this.values.length)body.append(this.stats);body.append(this.grid);this.element.append(head,body);
     if(c.model!==false){this.model=new ServerModel(c.model?.motion!==false);this.element.classList.add('has-model');this.element.append(this.model.element);}
   }
@@ -53,7 +53,7 @@ export class ServerSection implements ExtraSection {
       const s=stateOf(m,hass);if(tile.dataset.state!==s)tile.dataset.state=s;const raw=m.response?hass.states[m.response]?.state:undefined;const ms=raw&&Number.isFinite(Number(raw))?Math.round(Number(raw)):undefined;
       setText(text,s==='up'?(ms===undefined?'Running':`${ms.toLocaleString(hass.locale?.language)} ms`)+(backup&&m.status===this.c.wifi?' · In use':''):s==='down'?'Down':s==='pending'?'Checking again':s==='maintenance'?'Maintenance':'No reading');
     }
-    for(const {r,value} of this.values){const e=hass.states[r.entity];setText(value,readingText(e,r.digits,hass.locale?.language));const n=Number(e?.state);value.classList.toggle('attention',r.warn!==undefined&&n>=r.warn);}
+    for(const {r,value} of this.values){const e=hass.states[r.entity];/* Like the computer card: °C, whatever the house uses. */const hot=String(e?.attributes.unit_of_measurement).includes('°')?celsius(e):undefined;const n=hot??Number(e?.state);setText(value,hot===undefined?readingText(e,r.digits,hass.locale?.language):`${hot}°C`);value.classList.toggle('attention',r.warn!==undefined&&n>=r.warn);}
     const {text,level}=serverText(list,hass,this.c);setText(this.state,text);this.element.classList.toggle('ok',level==='ok');this.element.classList.toggle('down',level==='down');this.element.classList.toggle('backup',level==='backup');
     const apps=list.map(m=>stateOf(m,hass)),link=this.c.ethernet;const on=apps.some(s=>s!=='unknown');
     this.model?.update({on,level,apps,link:!on?'unknown':link?stateOf({name:'',status:link},hass):apps.includes('up')?'up':'unknown',wifi:backup,load:Math.max(0,Math.min(1,(Number(this.c.load&&hass.states[this.c.load]?.state)||0)/100))});
